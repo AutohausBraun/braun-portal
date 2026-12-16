@@ -1,0 +1,41 @@
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+import {JSDOM} from 'jsdom';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const base='../';
+const html=fs.readFileSync(base+'index.html','utf8');
+const dom=new JSDOM(html,{url:'http://localhost:8765',runScripts:'outside-only'}),w=dom.window;
+const RealDate=w.Date;
+w.Date=class extends RealDate{
+ constructor(...args){super(...(args.length?args:['2026-09-22T12:00:00Z']));}
+ static now(){return new RealDate('2026-09-22T12:00:00Z').getTime();}
+};
+const admin={id:'a',firstname:'Anna',lastname:'Admin',email:'a@example.org',role:'admin',department:'Büro',active:true,workdays:[1,2,3,4,5]},staff={id:'b',firstname:'<img onerror=alert(1)>',lastname:'Test',email:'b@example.org',role:'mitarbeiter',department:'Verkauf',active:true,workdays:[1,2,3,4,5]};
+const rows={bp_employees:[admin,staff],bp_absences:[{id:'v',employee_id:'b',kind:'vacation',start_date:'2026-09-21',end_date:'2026-09-25',status:'Offen',booked_dates:['2026-09-21','2026-09-22','2026-09-23','2026-09-24','2026-09-25'],note:'<script>bad()</script>'}],bp_allowances:[{employee_id:'a',year:2026,days:30,carry:0,carry_until:'2026-03-31'}],bp_holidays:[],bp_calendar_years:[{year:2026,region:'Baden-Württemberg'}]};
+let mutations=[];
+w.supabase={createClient:()=>({rpc:async(name,payload)=>name==='bp_claim_profile'?{data:admin,error:null}:(mutations.push(payload),{data:{ok:true},error:null}),from:table=>({select(){return this},order(){return this},range:async(start,end)=>({data:rows[table].slice(start,end+1),error:null})}),auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{access_token:'test-only'}},error:null}),signOut:async()=>({error:null})}})};
+w.HTMLElement.prototype.scrollIntoView=()=>{};
+for(const file of ['config.js','domain.js','script.js'])w.eval(fs.readFileSync(base+file,'utf8'));
+await new Promise(resolve=>setTimeout(resolve,50));
+const $=id=>w.document.getElementById(id);
+assert.equal($('dashboard').hidden,false);
+assert.equal($('loginScreen').hidden,true);
+assert.equal($('userName').textContent,'Anna Admin');
+assert.equal($('vacationEmployee').options.length,2);
+assert.equal(w.document.querySelectorAll('#vacationList img, #vacationList script').length,0);
+assert.ok($('vacationList').textContent.includes('<img onerror=alert(1)>'));
+$('vacationStart').value='2026-09-21';$('vacationEnd').value='2026-09-25';$('vacationStart').dispatchEvent(new w.Event('change'));
+assert.ok($('vacationEstimate').textContent.includes('5 Urlaubstage'));
+w.document.querySelector('[data-page="calendar"]').click();
+assert.ok($('page-calendar').classList.contains('active'));
+assert.equal(w.document.querySelectorAll('.pending-event').length,5);
+$('calendarDepartment').value='Büro';$('calendarDepartment').dispatchEvent(new w.Event('change'));
+assert.equal(w.document.querySelectorAll('.pending-event').length,0);
+$('firstname').value='Neuer';$('lastname').value='Mitarbeiter';$('employeeEmail').value='neu@example.org';$('employeeDepartment').value='Verkauf';
+$('employeeForm').dispatchEvent(new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:$('employeeSave')}));
+await new Promise(resolve=>setTimeout(resolve,30));
+assert.equal(mutations[0].operation,'employee');assert.equal(JSON.stringify(mutations[0].payload.workdays),'[1,2,3,4,5]');
+assert.ok($('notice').textContent.includes('Mitarbeiter gespeichert'));
+console.log('PASS: 14 UI checks: startup, forms, calendar, department filter, safe rendering, workdays and feedback.');
+w.close();

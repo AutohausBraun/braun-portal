@@ -2,11 +2,16 @@
   "name": "braun-portal",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["web"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "web"
+  ],
   "scripts": {
     "dev": "npm run dev -w web",
     "typecheck": "npm run typecheck -w web",
-    "build": "npm run build -w web"
+    "build": "npm run build -w web",
+    "test": "npm test -w web"
   }
 }

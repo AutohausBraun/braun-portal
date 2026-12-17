@@ -1,0 +1,85 @@
+import type { Role } from './auth-rules'
+
+// Das Menü je Rolle, an einer Stelle: Seitenleiste, Handy-Leiste, Breadcrumb und
+// die Absicherung der Seiten lesen alle von hier.
+
+export type IconName =
+  | 'home' | 'calendar' | 'inbox' | 'sick' | 'people' | 'teams' | 'user' | 'settings' | 'log' | 'sun'
+
+export interface NavItem {
+  to: string
+  label: string
+  icon: IconName
+  /** Erscheint in der Leiste am Handy. */
+  mobile?: boolean
+}
+
+export interface NavGroup {
+  title?: string
+  items: NavItem[]
+}
+
+const home: NavItem = { to: '/', label: 'Übersicht', icon: 'home', mobile: true }
+
+const ADMIN: NavGroup[] = [
+  { items: [home] },
+  {
+    title: 'Abwesenheiten',
+    items: [
+      { to: '/kalender', label: 'Kalender', icon: 'calendar', mobile: true },
+      { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
+      { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
+    ],
+  },
+  {
+    title: 'Team',
+    items: [
+      { to: '/mitarbeitende', label: 'Mitarbeitende', icon: 'people', mobile: true },
+      { to: '/teams', label: 'Teams', icon: 'teams' },
+    ],
+  },
+  {
+    title: 'Verwaltung',
+    items: [
+      { to: '/verwaltung/nutzer', label: 'Nutzer', icon: 'user' },
+      { to: '/verwaltung/einstellungen', label: 'Einstellungen', icon: 'settings' },
+      { to: '/verwaltung/protokoll', label: 'Protokoll', icon: 'log' },
+    ],
+  },
+]
+
+const MITARBEITER: NavGroup[] = [
+  {
+    items: [
+      home,
+      { to: '/kalender', label: 'Teamkalender', icon: 'calendar', mobile: true },
+      { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun', mobile: true },
+    ],
+  },
+]
+
+export function navFor(role: Role): NavGroup[] {
+  return role === 'admin' ? ADMIN : MITARBEITER
+}
+
+export function mobileNavFor(role: Role): NavItem[] {
+  return navFor(role).flatMap((group) => group.items).filter((item) => item.mobile).slice(0, 4)
+}
+
+const paths = (groups: NavGroup[]) => groups.flatMap((group) => group.items.map((item) => item.to))
+
+/** Seiten, die nur im Admin-Menü stehen. */
+export function adminOnlyPath(path: string): boolean {
+  return paths(ADMIN).includes(path) && !paths(MITARBEITER).includes(path)
+}
+
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', mitarbeiter: 'Mitarbeitende' }
+
+export function breadcrumbFor(role: Role, path: string): { group: string; page: string } {
+  const fallback = role === 'admin' ? 'Autohaus Braun' : 'Mein Bereich'
+  for (const group of navFor(role)) {
+    const item = group.items.find((candidate) => candidate.to === path)
+    if (item) return { group: group.title ?? fallback, page: item.label }
+  }
+  return { group: fallback, page: home.label }
+}

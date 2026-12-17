@@ -1,0 +1,164 @@
+import {
+  Calendar, ChevronDown, FileText, House, Inbox, KeyRound, LogOut, Moon, Network, PanelLeft, Settings, SquarePlus,
+  Sun, User, Users, type LucideIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Avatar } from '@/components/Avatar'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/lib/auth'
+import { breadcrumbFor, mobileNavFor, navFor, ROLE_LABEL, type IconName } from '@/lib/navigation'
+import { supabase } from '@/lib/supabase'
+import { useTheme } from '@/lib/theme'
+
+const ICONS: Record<IconName, LucideIcon> = {
+  home: House, calendar: Calendar, inbox: Inbox, sick: SquarePlus, people: Users, teams: Network,
+  user: User, settings: Settings, log: FileText, sun: Sun,
+}
+
+const icon = 'size-[17px] flex-none'
+const menuItem = 'h-[34px] gap-2.5 rounded-lg px-2.5 text-[13px] font-medium'
+
+const sideLink = ({ isActive }: { isActive: boolean }) =>
+  `flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 ${
+    isActive
+      ? 'bg-border font-semibold text-text-strong'
+      : 'font-medium text-text-secondary hover:bg-surface-hover hover:text-text-strong [&_svg]:opacity-75'
+  }`
+
+function Logo() {
+  return (
+    <span aria-hidden className="flex size-[30px] flex-none items-center justify-center rounded-lg bg-foreground text-xs font-extrabold text-background">
+      AB
+    </span>
+  )
+}
+
+/** Einträge des Benutzermenüs: Darstellung, Passwort, Abmelden. */
+function UserMenuItems() {
+  const [theme, setTheme] = useTheme()
+  const navigate = useNavigate()
+  return (
+    <DropdownMenuContent align="end" className="min-w-[220px] rounded-[12px] border border-border-strong p-1.5 shadow-pop">
+      <DropdownMenuItem className={menuItem} onSelect={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        {theme === 'dark' ? <Sun className={icon} strokeWidth={1.8} /> : <Moon className={icon} strokeWidth={1.8} />}
+        {theme === 'dark' ? 'Helle Darstellung' : 'Dunkle Darstellung'}
+      </DropdownMenuItem>
+      <DropdownMenuItem className={menuItem} onSelect={() => navigate('/passwort-neu')}>
+        <KeyRound className={icon} strokeWidth={1.8} />
+        Passwort ändern
+      </DropdownMenuItem>
+      <DropdownMenuSeparator className="mx-1 my-1.5 bg-border-strong" />
+      <DropdownMenuItem variant="destructive" className={menuItem} onSelect={() => supabase.auth.signOut()}>
+        <LogOut className={icon} strokeWidth={1.8} />
+        Abmelden
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
+}
+
+/** Rahmen aller Seiten nach der Anmeldung: Seitenleiste und Kopfzeile, am Handy Kopf- und Fußleiste. */
+export function AppLayout() {
+  const { name, role } = useAuth()
+  const { pathname } = useLocation()
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const crumb = breadcrumbFor(role, pathname)
+
+  return (
+    <div className="flex min-h-svh bg-background text-foreground">
+      {sidebarOpen && (
+        <nav aria-label="Hauptmenü" className="hidden w-[236px] flex-none flex-col gap-px border-r border-border bg-surface-sidebar px-3 py-4 md:flex">
+          <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-1">
+            <Logo />
+            <span className="text-base font-bold text-text-strong">Autohaus Braun</span>
+          </div>
+          <p className="px-2.5 pb-2 text-xs text-text-muted">Ansicht: {ROLE_LABEL[role]}</p>
+
+          {navFor(role).map((group, index) => (
+            <div key={group.title ?? index} className="flex flex-col gap-px">
+              {group.title && <p className="px-2.5 pt-3.5 pb-1 text-xs text-text-faint">{group.title}</p>}
+              {group.items.map((item) => {
+                const Icon = ICONS[item.icon]
+                return (
+                  <NavLink key={item.to} to={item.to} end={item.to === '/'} className={sideLink}>
+                    <Icon className={icon} strokeWidth={1.8} />
+                    {item.label}
+                  </NavLink>
+                )
+              })}
+            </div>
+          ))}
+
+          <div className="mt-auto pt-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex min-h-[42px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left font-medium text-text-secondary hover:bg-surface-hover hover:text-text-strong">
+                <Avatar name={name} size={30} />
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <ChevronDown className={icon} strokeWidth={1.8} />
+              </DropdownMenuTrigger>
+              <UserMenuItems />
+            </DropdownMenu>
+          </div>
+        </nav>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Kopfzeile am Handy */}
+        <header className="flex items-center gap-3 px-4 pt-4 md:hidden">
+          <Logo />
+          <span className="flex-1 truncate text-lg font-bold text-text-strong">{crumb.page}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label="Benutzermenü" className="rounded-full">
+              <Avatar name={name} size={34} />
+            </DropdownMenuTrigger>
+            <UserMenuItems />
+          </DropdownMenu>
+        </header>
+
+        <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-24 md:px-6 md:pt-3 md:pb-7">
+          {/* Kopfzeile am Rechner */}
+          <div className="hidden min-h-12 items-center gap-2.5 md:flex">
+            <button
+              type="button"
+              aria-label="Seitenleiste ein- und ausblenden"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen((open) => !open)}
+              className="flex size-9 flex-none items-center justify-center rounded-lg text-text-secondary hover:bg-border hover:text-text-strong"
+            >
+              <PanelLeft className={icon} strokeWidth={1.8} />
+            </button>
+            <div className="flex items-center gap-2.5 text-[15px] text-text-muted">
+              <span>{crumb.group}</span>
+              <span aria-hidden>/</span>
+              <b className="font-semibold text-text-strong">{crumb.page}</b>
+            </div>
+          </div>
+
+          <Outlet />
+        </main>
+
+        {/* Leiste unten am Handy */}
+        <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 flex border-t border-border bg-surface-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+          {mobileNavFor(role).map((item) => {
+            const Icon = ICONS[item.icon]
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? 'font-bold text-text-strong' : 'font-medium text-text-muted'}`
+                }
+              >
+                <Icon className="size-5" strokeWidth={1.8} />
+                {item.label}
+              </NavLink>
+            )
+          })}
+        </nav>
+      </div>
+    </div>
+  )
+}

@@ -46,15 +46,53 @@ export interface VacationRequest {
   requestKey: string
 }
 
+export type UserStatus = 'aktiv' | 'eingeladen' | 'gesperrt'
+
+/** Eine Person in der Nutzerverwaltung (nur für Admins). */
+export interface PortalUser {
+  id: string
+  firstname: string
+  lastname: string
+  email: string
+  role: 'admin' | 'mitarbeiter'
+  teamId: string | null
+  teamName: string
+  /** Leitet das eigene Team und genehmigt dessen Anträge. */
+  leadsTeam: boolean
+  status: UserStatus
+  /** Urlaubstage pro Jahr. */
+  vacationDays: number
+  /** Resturlaub im laufenden Jahr; null, solange kein Konto besteht. */
+  remainingDays: number | null
+  startDate: string | null
+}
+
+export interface Team {
+  id: string
+  name: string
+}
+
+/** Was beim Anlegen und Bearbeiten geschickt wird. Anlegen verschickt die Einladung per Mail. */
+export interface UserInput {
+  firstname: string
+  lastname: string
+  email: string
+  role: 'admin' | 'mitarbeiter'
+  teamId: string
+  leadsTeam: boolean
+  vacationDays: number
+  startDate: string
+}
+
 /** Fehler mit einer Meldung, die dem Nutzer gezeigt werden kann. */
 export class ApiError extends Error {}
 
-async function call<T>(path: string, json?: unknown): Promise<T> {
+async function call<T>(path: string, json?: unknown, method = json === undefined ? 'GET' : 'POST'): Promise<T> {
   const { data } = await supabase.auth.getSession()
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
-      method: json === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         ...(data.session && { Authorization: `Bearer ${data.session.access_token}` }),
         ...(json !== undefined && { 'Content-Type': 'application/json' }),
@@ -73,4 +111,11 @@ export const api = {
   me: () => call<Me>('/me'),
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
+
+  // Nutzerverwaltung, nur für Admins. Das Backend prüft Rolle und Regeln selbst.
+  users: () => call<{ users: PortalUser[]; teams: Team[] }>('/users'),
+  createUser: (input: UserInput) => call<PortalUser>('/users', input),
+  updateUser: (id: string, patch: Partial<UserInput> & { locked?: boolean }) => call<PortalUser>(`/users/${id}`, patch, 'PATCH'),
+  deleteUser: (id: string) => call<null>(`/users/${id}`, undefined, 'DELETE'),
+  sendPasswordLink: (id: string) => call<null>(`/users/${id}/password-link`, {}),
 }

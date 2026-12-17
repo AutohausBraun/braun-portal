@@ -88,10 +88,11 @@ describe('validateUser', () => {
     expect(Object.keys(errors).sort()).toEqual(['email', 'firstname', 'lastname', 'teamId'])
   })
 
-  it('begrenzt die Urlaubstage auf 0 bis 60', () => {
+  it('begrenzt die Urlaubstage auf ganze Tage von 0 bis 60', () => {
     expect(validateUser({ ...valid, vacationDays: -1 }).vacationDays).toBeDefined()
     expect(validateUser({ ...valid, vacationDays: 61 }).vacationDays).toBeDefined()
-    expect(validateUser({ ...valid, vacationDays: 24.5 }).vacationDays).toBeUndefined()
+    expect(validateUser({ ...valid, vacationDays: 24.5 }).vacationDays).toBeDefined()
+    expect(validateUser({ ...valid, vacationDays: 24 }).vacationDays).toBeUndefined()
   })
 })
 

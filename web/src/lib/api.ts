@@ -1,7 +1,6 @@
 import { supabase } from './supabase'
 
-// Übergang: Das Backend ist noch nicht im Branch. Die Typen stehen deshalb hier
-// und werden wieder aus dem Code der API abgeleitet, sobald sie dazukommt.
+// Die Typen spiegeln die Antworten der API (api/src/usecases).
 
 export interface Me {
   id: string
@@ -103,6 +102,8 @@ async function call<T>(path: string, json?: unknown, method = json === undefined
     throw new ApiError('Der Server ist nicht erreichbar. Bitte später erneut versuchen.')
   }
   const body = await response.json().catch(() => null)
+  // Antwortet nur der Entwicklungs-Proxy oder gar kein Backend, kommt kein JSON zurück.
+  if (response.status >= 502 && !body) throw new ApiError('Der Server ist nicht erreichbar. Bitte später erneut versuchen.')
   if (!response.ok) throw new ApiError(body?.error ?? 'Es ist ein Fehler aufgetreten.')
   return body as T
 }

@@ -2,16 +2,16 @@
   "name": "braun-portal",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.12"
-  },
-  "workspaces": [
-    "web"
-  ],
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["api", "web"],
   "scripts": {
-    "dev": "npm run dev -w web",
-    "typecheck": "npm run typecheck -w web",
+    "dev": "npm run dev:api & npm run dev:web",
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "test": "npm test -w api && npm test -w web",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
     "build": "npm run build -w web",
-    "test": "npm test -w web"
+    "db:migrate": "npm run db:migrate -w api",
+    "db:seed": "npm run db:seed -w api"
   }
 }

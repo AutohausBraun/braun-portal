@@ -77,8 +77,8 @@ export function validateUser(input: UserInput): Partial<Record<keyof UserInput, 
   if (!input.lastname.trim()) errors.lastname = 'Nachname fehlt.'
   if (!/^\S+@\S+\.\S+$/.test(input.email.trim())) errors.email = 'Bitte eine gültige E-Mail-Adresse eintragen.'
   if (!input.teamId) errors.teamId = 'Bitte ein Team wählen.'
-  if (!Number.isFinite(input.vacationDays) || input.vacationDays < 0 || input.vacationDays > 60) {
-    errors.vacationDays = 'Zwischen 0 und 60 Tagen.'
+  if (!Number.isInteger(input.vacationDays) || input.vacationDays < 0 || input.vacationDays > 60) {
+    errors.vacationDays = 'Ganze Tage zwischen 0 und 60.'
   }
   return errors
 }

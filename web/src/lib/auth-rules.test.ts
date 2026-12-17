@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { accessFor, displayName, roleOf, signInErrorMessage } from './auth-rules'
+import { accessFor, displayName, signInErrorMessage } from './auth-rules'
 
 const user = (extra: object = {}) => ({ email: 'sabine.keller@braun.local', app_metadata: {}, user_metadata: {}, ...extra })
-
-describe('roleOf', () => {
-  it('erkennt den Admin an der Rolle am Supabase-Nutzer', () => {
-    expect(roleOf(user({ app_metadata: { role: 'admin' } }))).toBe('admin')
-  })
-
-  it('behandelt alle anderen als Mitarbeiter', () => {
-    expect(roleOf(user())).toBe('mitarbeiter')
-    expect(roleOf(user({ app_metadata: { role: 'chef' } }))).toBe('mitarbeiter')
-  })
-
-  it('vertraut nicht auf Angaben, die der Nutzer selbst ändern kann', () => {
-    expect(roleOf(user({ user_metadata: { role: 'admin' } }))).toBe('mitarbeiter')
-  })
-})
 
 describe('displayName', () => {
   it('nimmt den hinterlegten Namen', () => {
@@ -36,12 +21,12 @@ describe('accessFor', () => {
   })
 
   it('lässt Angemeldete auf normale Seiten', () => {
-    expect(accessFor(user(), false)).toBe('allow')
+    expect(accessFor('mitarbeiter', false)).toBe('allow')
   })
 
   it('lässt nur Admins in die Verwaltung', () => {
-    expect(accessFor(user(), true)).toBe('start')
-    expect(accessFor(user({ app_metadata: { role: 'admin' } }), true)).toBe('allow')
+    expect(accessFor('mitarbeiter', true)).toBe('start')
+    expect(accessFor('admin', true)).toBe('allow')
   })
 })
 

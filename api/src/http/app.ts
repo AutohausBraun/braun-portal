@@ -1,0 +1,116 @@
+import { zValidator } from '@hono/zod-validator';
+import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
+import * as z from 'zod';
+import type { Actor } from '../domain/actor.js';
+import { DomainError, type ErrorKind } from '../domain/errors.js';
+import { getMyVacation } from '../usecases/get-my-vacation.js';
+import { requestVacation } from '../usecases/request-vacation.js';
+import { resolveActor } from '../usecases/resolve-actor.js';
+import { createUser, deleteUser, listUsers, sendPasswordLink, updateUser, type UserDeps } from '../usecases/users.js';
+import type { VerifyToken } from './auth.js';
+
+export interface HttpDeps extends UserDeps {
+  verifyToken: VerifyToken;
+}
+
+type Env = { Variables: { actor: Actor } };
+
+const STATUS = { validation: 400, forbidden: 403, not_found: 404, conflict: 409 } as const satisfies Record<ErrorKind, number>;
+
+const vacationRequest = z.object({
+  employeeId: z.uuid().optional(),
+  start: z.iso.date(),
+  end: z.iso.date(),
+  halfStart: z.boolean().default(false),
+  halfEnd: z.boolean().default(false),
+  note: z.string().max(500).default(''),
+  requestKey: z.uuid(),
+});
+
+const userInput = z.object({
+  firstname: z.string().trim().min(1).max(80),
+  lastname: z.string().trim().min(1).max(80),
+  email: z.email().max(200),
+  role: z.enum(['admin', 'mitarbeiter']),
+  teamId: z.uuid(),
+  leadsTeam: z.boolean(),
+  vacationDays: z.int().min(0).max(60),
+  startDate: z.union([z.iso.date(), z.literal('')]),
+});
+const userPatch = userInput.partial().extend({ locked: z.boolean().optional() });
+const userId = z.object({ id: z.uuid() });
+
+/**
+ * Alle Routen der API. Jede Route prüft die Eingabe, ruft genau einen Anwendungsfall
+ * auf und gibt dessen Ergebnis zurück; fachliche Regeln stehen nicht hier.
+ */
+export function createApp(deps: HttpDeps) {
+  const signedIn = createMiddleware<Env>(async (c, next) => {
+    const token = (c.req.header('authorization') ?? '').replace(/^Bearer /, '');
+    if (!token) return c.json({ error: 'Bitte anmelden.' }, 401);
+    let authUserId: string;
+    try {
+      authUserId = await deps.verifyToken(token);
+    } catch {
+      return c.json({ error: 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.' }, 401);
+    }
+    c.set('actor', await resolveActor(deps, authUserId));
+    await next();
+  });
+
+  const app = new Hono<Env>().basePath('/api');
+
+  app.onError((error, c) => {
+    if (error instanceof DomainError) return c.json({ error: error.message }, STATUS[error.kind]);
+    console.error(error);
+    return c.json({ error: 'Es ist ein Fehler aufgetreten. Bitte später erneut versuchen.' }, 500);
+  });
+
+  return app
+    .get('/health', (c) => c.json({ ok: true }))
+    .get('/me', signedIn, (c) => c.json(c.get('actor')))
+    .get('/vacations', signedIn, async (c) => c.json(await getMyVacation(deps, c.get('actor'))))
+    .post(
+      '/vacations',
+      signedIn,
+      zValidator('json', vacationRequest, (result, c) => {
+        if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+      }),
+      async (c) => {
+        const actor = c.get('actor');
+        const input = c.req.valid('json');
+        return c.json(await requestVacation(deps, actor, { ...input, employeeId: input.employeeId ?? actor.id }), 201);
+      },
+    )
+    // Nutzerverwaltung: Die Anwendungsfälle lassen nur Admins durch.
+    .get('/users', signedIn, async (c) => c.json(await listUsers(deps, c.get('actor'))))
+    .post('/users', signedIn, zValidator('json', userInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => c.json(await createUser(deps, c.get('actor'), c.req.valid('json')), 201))
+    .patch(
+      '/users/:id',
+      signedIn,
+      zValidator('param', userId, (result, c) => {
+        if (!result.success) return c.json({ error: 'Diese Person gibt es nicht.' }, 400);
+      }),
+      zValidator('json', userPatch, (result, c) => {
+        if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+      }),
+      async (c) => c.json(await updateUser(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'))),
+    )
+    .delete('/users/:id', signedIn, zValidator('param', userId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diese Person gibt es nicht.' }, 400);
+    }), async (c) => {
+      await deleteUser(deps, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    })
+    .post('/users/:id/password-link', signedIn, zValidator('param', userId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diese Person gibt es nicht.' }, 400);
+    }), async (c) => {
+      await sendPasswordLink(deps, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    });
+}
+
+export type AppType = ReturnType<typeof createApp>;

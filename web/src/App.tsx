@@ -1,8 +1,10 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router'
 import { AppLayout } from '@/components/AppLayout'
+import { Button } from '@/components/ui/button'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { accessFor } from '@/lib/auth-rules'
 import { adminOnlyPath } from '@/lib/navigation'
+import { supabase } from '@/lib/supabase'
 import { LoginPage } from '@/pages/LoginPage'
 import { NewPasswordPage } from '@/pages/NewPasswordPage'
 import { SECTIONS, SectionPage } from '@/pages/SectionPage'
@@ -11,12 +13,24 @@ import { UsersPage } from '@/pages/UsersPage'
 
 /** Zeigt die Unterseiten nur mit Anmeldung, Seiten aus dem Admin-Menü nur Admins. */
 function Protected({ adminOnly = false }: { adminOnly?: boolean }) {
-  const { session, user } = useAuth()
+  const { session, role, problem } = useAuth()
   if (session === undefined) return null
-  const access = accessFor(user, adminOnly)
+  if (session && problem) return <NoProfile message={problem} />
+  const access = accessFor(session ? role : null, adminOnly)
   if (access === 'login') return <Navigate to="/login" replace />
   if (access === 'start') return <Navigate to="/" replace />
   return <Outlet />
+}
+
+/** Anmeldung hat geklappt, aber das Backend kennt kein Profil dazu (oder ist nicht erreichbar). */
+function NoProfile({ message }: { message: string }) {
+  return (
+    <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+      <h1 className="text-lg font-bold text-text-strong">Das Portal kann gerade nicht geöffnet werden</h1>
+      <p className="max-w-sm text-text-muted">{message}</p>
+      <Button variant="outline" onClick={() => supabase.auth.signOut()}>Abmelden</Button>
+    </main>
+  )
 }
 
 function Login() {

@@ -3,21 +3,28 @@
 Urlaubs- und Abwesenheitsplaner für das Autohaus Braun. Oberfläche und Meldungen sind deutsch.
 `legacy/` ist das bisherige Portal (läuft in Produktion, bis umgeschaltet wird): nicht ändern.
 
-Stand: Erst die Oberfläche, danach das Backend (Hono-API, Migrationen, Seeder).
-Das Backend liegt bis dahin nicht in diesem Branch.
-
 ## Aufbau
 
 ```
 web/src/pages/          Seiten
 web/src/components/ui/  shadcn-Bausteine (über `npx shadcn add`, nicht von Hand)
-web/src/lib/api.ts      Client für `/api`; Typen stehen übergangsweise hier
+web/src/lib/api.ts      Client für `/api`; die Typen spiegeln die Antworten der API
 web/src/assets/brand/   Logo und Bilder der Marke
+
+api/src/domain/         Fachregeln, rein: importiert nur aus domain/ (ein Test prüft das)
+api/src/usecases/       ein Anwendungsfall je Funktion; bekommt `deps` (Datenbank, heutiges Datum, Anmeldedienst)
+api/src/db/             SQL-Abfragen und Migrationen (`migrations/`, nie nachträglich ändern)
+api/src/http/app.ts     Routen: Eingabe prüfen, einen Anwendungsfall rufen, Ergebnis zurückgeben
+api/src/supabase/       Admin-Schnittstelle von Supabase Auth (einladen, Konto löschen)
+api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusammengesteckt werden
 ```
 
 ## Regeln
 
 - Der Browser spricht nur mit `/api`; Supabase im Browser nur für die Anmeldung.
+- Kein Repository-Interface vor der Datenbank: Anwendungsfälle rufen die Abfragen aus `api/src/db/` direkt.
+- Jeder schreibende Anwendungsfall hinterlässt einen Eintrag in `bp_audit`.
+- Backend-Tests laufen gegen die lokale Test-Datenbank (Port 54329) und leeren sie; der Anmeldedienst ist dort eine Attrappe.
 - Farben, Radien und Schrift (Figtree) kommen als Tokens aus `web/src/index.css`: dunkel ist Standard, hell über
   `data-theme="light"`. Knöpfe sind neutral (`primary`), Farbe nur für Status. Markenblau (`brand`) nur vor der Anmeldung.
 - Das Menü je Rolle steht in `web/src/lib/navigation.ts`; Seitenleiste, Handy-Leiste, Breadcrumb und Zugriff lesen von dort.
@@ -26,10 +33,9 @@ web/src/assets/brand/   Logo und Bilder der Marke
 
 ## Anmeldung
 
-- Supabase Auth. Sitzung, Rolle und Name kommen aus `useAuth()` (`web/src/lib/auth.tsx`).
-- Regeln (Rolle, Zugriff, Fehlermeldungen) stehen in `web/src/lib/auth-rules.ts` und sind getestet.
-- Admin ist, wer am Supabase-Nutzer `app_metadata.role = "admin"` hat. Die Prüfung in der Oberfläche
-  blendet nur ein und aus; Schutz der Daten kommt mit dem Backend.
+- Supabase Auth meldet an; Rolle und Name kommen aus dem Backend (`GET /api/me`) über `useAuth()` (`web/src/lib/auth.tsx`).
+- Admin ist, wer in `bp_employees` die Rolle `admin` hat. Die Oberfläche blendet damit nur ein und aus;
+  jede Route prüft selbst.
 - Ersten Admin anlegen: Nutzer in Supabase unter Authentication → Users anlegen, dann im SQL-Editor:
 
   ```sql
@@ -38,18 +44,30 @@ web/src/assets/brand/   Logo und Bilder der Marke
   where email = 'name@beispiel.de';
   ```
 
-  Die Rolle gilt ab der nächsten Anmeldung.
+  Bei der ersten Anmeldung entsteht daraus das Admin-Profil (Team "Verwaltung"). Alle weiteren Personen
+  und Admins legt man im Portal an.
 - Seiten: `/login`, `/passwort-neu` (Ziel des Links aus "Passwort vergessen"; muss in Supabase
   unter den erlaubten Redirect-Adressen stehen), `/` und die Bereiche aus dem Menü (Admin-Seiten nur für Admins).
 
 ## Nutzerverwaltung
 
 - Seite `/verwaltung/nutzer` (`web/src/pages/UsersPage.tsx`, Panel in `web/src/components/UserPanel.tsx`).
-- Regeln in `web/src/lib/user-rules.ts`, getestet: Niemand sperrt oder löscht sich selbst oder gibt die eigene
-  Admin-Rolle ab; der letzte aktive Admin bleibt. Das Backend muss dieselben Regeln prüfen.
-- Schnittstelle (in `web/src/lib/api.ts` festgelegt, Backend fehlt noch): `GET /users` → `{ users, teams }`,
-  `POST /users` (legt an und lädt per Mail ein), `PATCH /users/:id` (Felder oder `locked`), `DELETE /users/:id`,
-  `POST /users/:id/password-link`.
+- Backend: `api/src/usecases/users.ts`, Schutzregeln in `api/src/domain/user-admin.ts`; dieselben Regeln stehen für die
+  Oberfläche in `web/src/lib/user-rules.ts`: Niemand sperrt oder löscht sich selbst oder gibt die eigene Admin-Rolle ab;
+  der letzte aktive Admin bleibt.
+- Routen: `GET /users` → `{ users, teams }`, `POST /users` (legt an und lädt per Mail ein), `PATCH /users/:id`
+  (Felder oder `locked`), `DELETE /users/:id`, `POST /users/:id/password-link`.
+- Status: gesperrt = `active = false`; eingeladen = noch nie angemeldet; sonst aktiv.
+- Löschen entfernt Anmeldekonto und E-Mail-Adresse und blendet die Person überall aus (`deleted_at`); die Zeile
+  bleibt, weil Anträge und Protokoll auf sie verweisen.
+- Teamleitung ist keine Rolle, sondern `bp_teams.lead_id`. Urlaubstage sind der Anspruch des laufenden Jahres.
+
+## Umgebung des Backends
+
+- Immer: `DATABASE_URL`. Lokal dazu `SUPABASE_JWT_SECRET` (Werte in `api/.env.example`); der Schlüssel für die
+  Nutzerverwaltung wird dann daraus erzeugt.
+- Produktion: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (geheimer Schlüssel, nie im Browser) und `APP_URL`
+  (Adresse des Portals, Ziel der Links in Einladungs- und Passwort-Mails).
 
 ## Fachliches
 
@@ -62,6 +80,9 @@ web/src/assets/brand/   Logo und Bilder der Marke
 ## Befehle
 
 ```
-docker compose up -d   Datenbank, Anmeldung, Postfach (http://localhost:8025)
-npm run dev            Oberfläche http://localhost:5173
+docker compose up -d   Datenbank, Anmeldung, Postfach (http://localhost:8025), Test-Datenbank
+npm run db:migrate     Migrationen in die Datenbank aus api/.env einspielen
+npm run db:seed        Testpersonen, nur in eine lokale Datenbank
+npm run dev            API http://localhost:8787/api und Oberfläche http://localhost:5173
+npm test               Tests von API und Oberfläche
 ```

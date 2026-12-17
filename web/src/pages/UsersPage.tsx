@@ -28,7 +28,7 @@ const menuBox = 'min-w-[220px] rounded-[12px] border border-border-strong p-1.5 
 const danger = 'border-danger bg-danger text-white hover:bg-danger/85 hover:text-white'
 
 export function UsersPage() {
-  const { user: authUser } = useAuth()
+  const { me } = useAuth()
   const [users, setUsers] = useState<PortalUser[] | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [loadError, setLoadError] = useState('')
@@ -56,7 +56,7 @@ export function UsersPage() {
   }, [load])
 
   const all = useMemo(() => users ?? [], [users])
-  const meId = all.find((u) => u.email.toLowerCase() === authUser?.email?.toLowerCase())?.id ?? ''
+  const meId = me?.id ?? ''
   const counts = statusCounts(all)
   const shown = filterUsers(all, filter, query)
   const chosen = all.filter((u) => selected.includes(u.id))

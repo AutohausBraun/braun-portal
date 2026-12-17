@@ -137,7 +137,7 @@ export function UserPanel({ user, teams, demoteBlocked, onClose, onSave }: Props
               <Section>Urlaub</Section>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Urlaubstage pro Jahr" error={errors.vacationDays}>
-                  <input className={field} type="number" min={0} max={60} step={0.5} value={Number.isFinite(input.vacationDays) ? input.vacationDays : ''} aria-invalid={Boolean(errors.vacationDays)} onChange={(e) => set('vacationDays', e.target.valueAsNumber)} />
+                  <input className={field} type="number" min={0} max={60} step={1} value={Number.isFinite(input.vacationDays) ? input.vacationDays : ''} aria-invalid={Boolean(errors.vacationDays)} onChange={(e) => set('vacationDays', e.target.valueAsNumber)} />
                 </Field>
                 <Field label="Eintrittsdatum">
                   <input className={field} type="date" value={input.startDate} onChange={(e) => set('startDate', e.target.value)} />

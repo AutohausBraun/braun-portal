@@ -1,6 +1,7 @@
-import { Ellipsis, Lock, LockOpen, Mail, Pencil, Plus, Search, Shield, ShieldOff, Trash2, User, X } from 'lucide-react'
+import { CalendarDays, Ellipsis, Lock, LockOpen, Mail, Pencil, Plus, Search, Shield, ShieldOff, Trash2, User, X } from 'lucide-react'
 import { AlertDialog } from 'radix-ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AllowancePanel } from '@/components/AllowancePanel'
 import { Avatar } from '@/components/Avatar'
 import { Chip } from '@/components/Chip'
 import { EmptyState, PageHeader, Panel } from '@/components/Page'
@@ -37,6 +38,7 @@ export function UsersPage() {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [panel, setPanel] = useState<PortalUser | 'new' | null>(null)
+  const [allowanceFor, setAllowanceFor] = useState<PortalUser | null>(null)
   const [toDelete, setToDelete] = useState<PortalUser[] | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -224,7 +226,16 @@ export function UsersPage() {
                     <span className="truncate">{roleLabel(u)}</span>
                   </div>
                   <div className="truncate">{u.teamName || '–'}</div>
-                  <div>{u.remainingDays === null ? '–' : formatDays(u.remainingDays)}</div>
+                  <div>
+                    <button
+                      type="button"
+                      aria-label={`Urlaubskontingent von ${name}`}
+                      className="rounded-md text-left underline-offset-2 hover:text-text-strong hover:underline"
+                      onClick={() => setAllowanceFor(u)}
+                    >
+                      {u.remainingDays === null ? '–' : formatDays(u.remainingDays)}
+                    </button>
+                  </div>
                   <div><Chip tone={TONE[u.status]}>{STATUS_LABEL[u.status]}</Chip></div>
                   <div className="text-right">
                     <DropdownMenu>
@@ -238,6 +249,10 @@ export function UsersPage() {
                         <DropdownMenuItem className={menuItem} onSelect={() => setPanel(u)}>
                           <Pencil className={icon} strokeWidth={1.8} />
                           Bearbeiten
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className={menuItem} onSelect={() => setAllowanceFor(u)}>
+                          <CalendarDays className={icon} strokeWidth={1.8} />
+                          Urlaubskontingent
                         </DropdownMenuItem>
                         {u.role === 'admin' ? (
                           <DropdownMenuItem className={menuItem} onSelect={() => setRole([u], 'mitarbeiter')}>
@@ -334,6 +349,10 @@ export function UsersPage() {
           onClose={() => setPanel(null)}
           onSave={save}
         />
+      )}
+
+      {allowanceFor && (
+        <AllowancePanel key={allowanceFor.id} user={allowanceFor} onClose={() => setAllowanceFor(null)} onChanged={() => void load()} />
       )}
 
       <AlertDialog.Root open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>

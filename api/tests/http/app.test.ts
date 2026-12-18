@@ -140,4 +140,30 @@ describe('API', () => {
     expect((await send('DELETE', `/${id}`)).status).toBe(204);
     expect((await send('DELETE', `/${id}`)).status).toBe(404);
   });
+
+  it('lässt Kontingente nur Admins pflegen und prüft Eingaben', async () => {
+    const teamId = await createTeam(db, 'Service');
+    const admin = await createEmployee(db, { teamId, role: 'admin' });
+    const person = await createEmployee(db, { teamId });
+    const asEmployee = { authorization: `Bearer ${await token(authUserId)}` };
+    const asAdmin = { authorization: `Bearer ${await token(admin.authUserId!)}`, 'content-type': 'application/json' };
+    const send = (method: string, path: string, body?: unknown) =>
+      app.request(`/api/users/${person.id}/allowances${path}`, { method, headers: asAdmin, body: body === undefined ? undefined : JSON.stringify(body) });
+    const valid = { days: 30, carry: 2.5, carryUntil: '2027-03-31' };
+
+    expect((await app.request(`/api/users/${person.id}/allowances`)).status).toBe(401);
+    expect((await app.request(`/api/users/${person.id}/allowances`, { headers: asEmployee })).status).toBe(403);
+
+    expect((await send('PUT', '/2027', { ...valid, days: 'dreißig' })).status).toBe(400);
+    expect((await send('PUT', '/2027', { ...valid, carryUntil: '31.03.2027' })).status).toBe(400);
+    expect((await send('PUT', '/zwanzig', valid)).status).toBe(400);
+    expect((await send('PUT', '/2027', { ...valid, carryUntil: '2028-03-31' })).status).toBe(400);
+    expect((await send('PUT', '/2027', valid)).status).toBe(204);
+
+    const listed = (await (await send('GET', '')).json()) as { years: { year: number; carry: number }[] };
+    expect(listed.years).toMatchObject([{ year: 2027, carry: 2.5 }]);
+    expect((await send('DELETE', '/2027')).status).toBe(204);
+    expect((await send('DELETE', '/2027')).status).toBe(404);
+    expect((await app.request(`/api/users/${randomUUID()}/allowances`, { headers: asAdmin })).status).toBe(404);
+  });
 });

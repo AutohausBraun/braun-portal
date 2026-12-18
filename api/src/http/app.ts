@@ -8,6 +8,7 @@ import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
 import { createTeam, deleteTeam, listTeamOverview, updateTeam } from '../usecases/teams.js';
+import { deleteAllowance, listUserAllowances, saveAllowance } from '../usecases/allowances.js';
 import { createUser, deleteUser, listUsers, sendPasswordLink, updateUser, type UserDeps } from '../usecases/users.js';
 import type { VerifyToken } from './auth.js';
 
@@ -44,6 +45,12 @@ const userId = z.object({ id: z.uuid() });
 const teamInput = z.object({ name: z.string().trim().min(1).max(80) });
 const teamPatch = teamInput.partial().extend({ leadId: z.uuid().nullable().optional() });
 const teamId = z.object({ id: z.uuid() });
+const allowanceYear = z.object({ id: z.uuid(), year: z.coerce.number().int().min(2020).max(2100) });
+const allowanceInput = z.object({
+  days: z.number(),
+  carry: z.number(),
+  carryUntil: z.iso.date(),
+});
 
 /**
  * Alle Routen der API. Jede Route prüft die Eingabe, ruft genau einen Anwendungsfall
@@ -135,6 +142,32 @@ export function createApp(deps: HttpDeps) {
       if (!result.success) return c.json({ error: 'Dieses Team gibt es nicht.' }, 400);
     }), async (c) => {
       await deleteTeam(deps, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    })
+    // Urlaubskontingente je Person und Jahr: nur für Admins.
+    .get('/users/:id/allowances', signedIn, zValidator('param', userId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diese Person gibt es nicht.' }, 400);
+    }), async (c) => c.json(await listUserAllowances(deps, c.get('actor'), c.req.valid('param').id)))
+    .put(
+      '/users/:id/allowances/:year',
+      signedIn,
+      zValidator('param', allowanceYear, (result, c) => {
+        if (!result.success) return c.json({ error: 'Bitte ein Jahr zwischen 2020 und 2100 wählen.' }, 400);
+      }),
+      zValidator('json', allowanceInput, (result, c) => {
+        if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+      }),
+      async (c) => {
+        const { id, year } = c.req.valid('param');
+        await saveAllowance(deps, c.get('actor'), id, year, c.req.valid('json'));
+        return c.body(null, 204);
+      },
+    )
+    .delete('/users/:id/allowances/:year', signedIn, zValidator('param', allowanceYear, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte ein Jahr zwischen 2020 und 2100 wählen.' }, 400);
+    }), async (c) => {
+      const { id, year } = c.req.valid('param');
+      await deleteAllowance(deps, c.get('actor'), id, year);
       return c.body(null, 204);
     });
 }

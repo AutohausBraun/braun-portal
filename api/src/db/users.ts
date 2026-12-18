@@ -55,7 +55,7 @@ export async function countActiveAdminsForUpdate(tx: Queryable): Promise<number>
 
 export async function listAllowancesForYear(db: Queryable, year: number): Promise<(Allowance & { employeeId: string })[]> {
   const { rows } = await db.query<Allowance & { employeeId: string }>(
-    `select employee_id as "employeeId", year, days, carry, carry_until as "carryUntil"
+    `select employee_id as "employeeId", year, days, carry::float8 as carry, carry_until::text as "carryUntil"
        from public.bp_allowances where year = $1`,
     [year],
   );

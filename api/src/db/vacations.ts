@@ -29,7 +29,7 @@ export async function listVacations(db: Queryable, employeeId: string, onlyActiv
 
 export async function listAllowances(db: Queryable, employeeId: string, years: number[]): Promise<Allowance[]> {
   const { rows } = await db.query<Allowance>(
-    `select year, days, carry, carry_until as "carryUntil" from public.bp_allowances
+    `select year, days, carry::float8 as carry, carry_until::text as "carryUntil" from public.bp_allowances
       where employee_id = $1 and year = any($2::int[]) order by year`,
     [employeeId, years],
   );

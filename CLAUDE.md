@@ -72,6 +72,18 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Löschen geht nur ohne Personen (auch gesperrte zählen). Gelöschte Personen verlieren dabei die Zuordnung; nur sie
   dürfen ohne Team sein.
 
+## Urlaubskontingente
+
+- Panel `web/src/components/AllowancePanel.tsx`, geöffnet aus der Nutzerverwaltung (Resturlaub oder Menü
+  "Urlaubskontingent"). Backend `api/src/usecases/allowances.ts`, Regeln in `api/src/domain/allowance-admin.ts` und
+  `web/src/lib/allowance-rules.ts`.
+- Routen: `GET /users/:id/allowances` → `{ years, next }`, `PUT /users/:id/allowances/:year` (`days`, `carry`,
+  `carryUntil`), `DELETE /users/:id/allowances/:year`.
+- Je Person und Jahr: Anspruch (ganze Tage), Übertrag (halbe Tage) und Verfallsdatum im selben Jahr. Vorschlag für den
+  Übertrag ist der Rest des Vorjahresanspruchs; nicht genutzter Übertrag verfällt.
+- Ein Kontingent darf die offenen und genehmigten Tage des Jahres nicht unterschreiten; ein Jahr mit solchen Tagen
+  lässt sich nicht löschen.
+
 ## Umgebung des Backends
 
 - Immer: `DATABASE_URL`. In `api/.env` steht immer die lokale Datenbank; gegen Supabase nur einmalig mit

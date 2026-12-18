@@ -11,17 +11,19 @@ export interface Me {
   leadsTeamIds: string[]
 }
 
+export interface Balance {
+  year: number
+  entitlement: number
+  carry: number
+  carryUntil: string
+  approved: number
+  pending: number
+  remaining: number
+  carryRemaining: number
+}
+
 export interface MyVacation {
-  balances: {
-    year: number
-    entitlement: number
-    carry: number
-    carryUntil: string
-    approved: number
-    pending: number
-    remaining: number
-    carryRemaining: number
-  }[]
+  balances: Balance[]
   requests: {
     id: string
     start: string
@@ -99,6 +101,25 @@ export interface UserInput {
   startDate: string
 }
 
+/** Kontingent einer Person für ein Jahr, wie es Admins pflegen. */
+export interface AllowanceInput {
+  days: number
+  carry: number
+  carryUntil: string
+}
+
+export interface AllowanceYear extends Balance {
+  /** Offene und genehmigte Urlaubstage des Jahres; darunter darf das Kontingent nicht fallen. */
+  bookedDays: number
+  /** Rest des Vorjahres als Vorschlag für den Übertrag; null ohne Vorjahr. */
+  suggestedCarry: number | null
+}
+
+export interface UserAllowances {
+  years: AllowanceYear[]
+  next: AllowanceInput & { year: number }
+}
+
 /** Fehler mit einer Meldung, die dem Nutzer gezeigt werden kann. */
 export class ApiError extends Error {}
 
@@ -135,6 +156,9 @@ export const api = {
   updateUser: (id: string, patch: Partial<UserInput> & { locked?: boolean }) => call<PortalUser>(`/users/${id}`, patch, 'PATCH'),
   deleteUser: (id: string) => call<null>(`/users/${id}`, undefined, 'DELETE'),
   sendPasswordLink: (id: string) => call<null>(`/users/${id}/password-link`, {}),
+  allowances: (id: string) => call<UserAllowances>(`/users/${id}/allowances`),
+  saveAllowance: (id: string, year: number, input: AllowanceInput) => call<null>(`/users/${id}/allowances/${year}`, input, 'PUT'),
+  deleteAllowance: (id: string, year: number) => call<null>(`/users/${id}/allowances/${year}`, undefined, 'DELETE'),
 
   // Teamverwaltung, nur für Admins.
   teams: () => call<TeamOverview[]>('/teams'),

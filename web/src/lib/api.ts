@@ -71,6 +71,22 @@ export interface Team {
   name: string
 }
 
+export interface TeamMember {
+  id: string
+  firstname: string
+  lastname: string
+  /** Gesperrte Personen bleiben im Team, können es aber nicht leiten. */
+  active: boolean
+}
+
+/** Ein Team in der Teamverwaltung (nur für Admins). */
+export interface TeamOverview {
+  id: string
+  name: string
+  leadId: string | null
+  members: TeamMember[]
+}
+
 /** Was beim Anlegen und Bearbeiten geschickt wird. Anlegen verschickt die Einladung per Mail. */
 export interface UserInput {
   firstname: string
@@ -119,4 +135,10 @@ export const api = {
   updateUser: (id: string, patch: Partial<UserInput> & { locked?: boolean }) => call<PortalUser>(`/users/${id}`, patch, 'PATCH'),
   deleteUser: (id: string) => call<null>(`/users/${id}`, undefined, 'DELETE'),
   sendPasswordLink: (id: string) => call<null>(`/users/${id}/password-link`, {}),
+
+  // Teamverwaltung, nur für Admins.
+  teams: () => call<TeamOverview[]>('/teams'),
+  createTeam: (name: string) => call<TeamOverview>('/teams', { name }),
+  updateTeam: (id: string, patch: { name?: string; leadId?: string | null }) => call<TeamOverview>(`/teams/${id}`, patch, 'PATCH'),
+  deleteTeam: (id: string) => call<null>(`/teams/${id}`, undefined, 'DELETE'),
 }

@@ -9,6 +9,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NewPasswordPage } from '@/pages/NewPasswordPage'
 import { SECTIONS, SectionPage } from '@/pages/SectionPage'
 import { StartPage } from '@/pages/StartPage'
+import { TeamsPage } from '@/pages/TeamsPage'
 import { UsersPage } from '@/pages/UsersPage'
 
 /** Zeigt die Unterseiten nur mit Anmeldung, Seiten aus dem Admin-Menü nur Admins. */
@@ -56,6 +57,7 @@ export default function App() {
               ))}
               <Route element={<Protected adminOnly />}>
                 <Route path="/verwaltung/nutzer" element={<UsersPage />} />
+                <Route path="/teams" element={<TeamsPage />} />
               </Route>
               <Route path="/verwaltung" element={<Navigate to="/verwaltung/nutzer" replace />} />
             </Route>

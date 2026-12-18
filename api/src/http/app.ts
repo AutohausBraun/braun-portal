@@ -7,6 +7,7 @@ import { DomainError, type ErrorKind } from '../domain/errors.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
+import { createTeam, deleteTeam, listTeamOverview, updateTeam } from '../usecases/teams.js';
 import { createUser, deleteUser, listUsers, sendPasswordLink, updateUser, type UserDeps } from '../usecases/users.js';
 import type { VerifyToken } from './auth.js';
 
@@ -40,6 +41,9 @@ const userInput = z.object({
 });
 const userPatch = userInput.partial().extend({ locked: z.boolean().optional() });
 const userId = z.object({ id: z.uuid() });
+const teamInput = z.object({ name: z.string().trim().min(1).max(80) });
+const teamPatch = teamInput.partial().extend({ leadId: z.uuid().nullable().optional() });
+const teamId = z.object({ id: z.uuid() });
 
 /**
  * Alle Routen der API. Jede Route prüft die Eingabe, ruft genau einen Anwendungsfall
@@ -109,6 +113,28 @@ export function createApp(deps: HttpDeps) {
       if (!result.success) return c.json({ error: 'Diese Person gibt es nicht.' }, 400);
     }), async (c) => {
       await sendPasswordLink(deps, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    })
+    // Teamverwaltung: ebenfalls nur für Admins.
+    .get('/teams', signedIn, async (c) => c.json(await listTeamOverview(deps, c.get('actor'))))
+    .post('/teams', signedIn, zValidator('json', teamInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte einen Namen mit höchstens 80 Zeichen eintragen.' }, 400);
+    }), async (c) => c.json(await createTeam(deps, c.get('actor'), c.req.valid('json')), 201))
+    .patch(
+      '/teams/:id',
+      signedIn,
+      zValidator('param', teamId, (result, c) => {
+        if (!result.success) return c.json({ error: 'Dieses Team gibt es nicht.' }, 400);
+      }),
+      zValidator('json', teamPatch, (result, c) => {
+        if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+      }),
+      async (c) => c.json(await updateTeam(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'))),
+    )
+    .delete('/teams/:id', signedIn, zValidator('param', teamId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Dieses Team gibt es nicht.' }, 400);
+    }), async (c) => {
+      await deleteTeam(deps, c.get('actor'), c.req.valid('param').id);
       return c.body(null, 204);
     });
 }

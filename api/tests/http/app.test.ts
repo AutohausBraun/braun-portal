@@ -112,4 +112,32 @@ describe('API', () => {
     expect((await send('DELETE', `/${id}`)).status).toBe(404);
     expect(fake.calls).toEqual(['invite erika@example.org', 'link erika@example.org']);
   });
+
+  it('lässt die Teamverwaltung nur Admins benutzen und prüft Eingaben', async () => {
+    const teamId = await createTeam(db, 'Service');
+    const admin = await createEmployee(db, { teamId, role: 'admin' });
+    const asEmployee = { authorization: `Bearer ${await token(authUserId)}` };
+    const asAdmin = { authorization: `Bearer ${await token(admin.authUserId!)}`, 'content-type': 'application/json' };
+    const send = (method: string, path: string, body?: unknown) =>
+      app.request(`/api/teams${path}`, { method, headers: asAdmin, body: body === undefined ? undefined : JSON.stringify(body) });
+
+    expect((await app.request('/api/teams')).status).toBe(401);
+    expect((await app.request('/api/teams', { headers: asEmployee })).status).toBe(403);
+
+    expect((await send('POST', '', { name: '' })).status).toBe(400);
+    expect((await send('POST', '', { name: 'x'.repeat(81) })).status).toBe(400);
+    const created = await send('POST', '', { name: 'Lager' });
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    expect((await send('POST', '', { name: 'Lager' })).status).toBe(409);
+
+    expect(((await (await send('GET', '')).json()) as unknown[]).length).toBe(3);
+    expect(await (await send('PATCH', `/${id}`, { name: 'Teile & Lager' })).json()).toMatchObject({ name: 'Teile & Lager' });
+    expect((await send('PATCH', `/${id}`, { leadId: 'keine-id' })).status).toBe(400);
+    expect((await send('PATCH', `/${id}`, { leadId: admin.id })).status).toBe(400);
+    expect((await send('PATCH', '/keine-id', { name: 'X' })).status).toBe(400);
+    expect((await send('DELETE', `/${teamId}`)).status).toBe(409);
+    expect((await send('DELETE', `/${id}`)).status).toBe(204);
+    expect((await send('DELETE', `/${id}`)).status).toBe(404);
+  });
 });

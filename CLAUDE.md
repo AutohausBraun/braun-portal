@@ -62,9 +62,20 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   bleibt, weil Anträge und Protokoll auf sie verweisen.
 - Teamleitung ist keine Rolle, sondern `bp_teams.lead_id`. Urlaubstage sind der Anspruch des laufenden Jahres.
 
+## Teams
+
+- Seite `/teams` (`web/src/pages/TeamsPage.tsx`, Panel in `web/src/components/TeamPanel.tsx`), Backend in
+  `api/src/usecases/teams.ts`, Regeln in `api/src/domain/teams.ts` und für die Oberfläche in `web/src/lib/team-rules.ts`.
+- Routen: `GET /teams` (mit Leitung und Mitgliedern), `POST /teams` (`{ name }`), `PATCH /teams/:id` (`name`, `leadId` oder
+  `null`), `DELETE /teams/:id`.
+- Leitung kann nur eine aktive Person aus dem Team sein. Wer im Team ist, ändert man in der Nutzerverwaltung.
+- Löschen geht nur ohne Personen (auch gesperrte zählen). Gelöschte Personen verlieren dabei die Zuordnung; nur sie
+  dürfen ohne Team sein.
+
 ## Umgebung des Backends
 
-- Immer: `DATABASE_URL`. Lokal dazu `SUPABASE_JWT_SECRET` (Werte in `api/.env.example`); der Schlüssel für die
+- Immer: `DATABASE_URL`. In `api/.env` steht immer die lokale Datenbank; gegen Supabase nur einmalig mit
+  vorangestelltem `DATABASE_URL='…' npm run db:migrate`. Lokal dazu `SUPABASE_JWT_SECRET` (Werte in `api/.env.example`); der Schlüssel für die
   Nutzerverwaltung wird dann daraus erzeugt.
 - Produktion: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (geheimer Schlüssel, nie im Browser) und `APP_URL`
   (Adresse des Portals, Ziel der Links in Einladungs- und Passwort-Mails).

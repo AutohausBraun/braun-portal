@@ -1,4 +1,4 @@
-import { Calendar, FileText, Inbox, Network, Settings, SquarePlus, Sun, Users, type LucideIcon } from 'lucide-react'
+import { Calendar, FileText, Inbox, Settings, SquarePlus, Sun, Users, type LucideIcon } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/Page'
 
 interface Section {
@@ -45,13 +45,6 @@ export const SECTIONS: Record<string, Section> = {
     icon: Users,
     emptyTitle: 'Noch keine Mitarbeitenden',
     emptyText: 'Angelegte Personen erscheinen hier mit Team, Resturlaub und Status.',
-  },
-  '/teams': {
-    title: 'Teams',
-    text: 'Teams, Leitung und Mindestbesetzung.',
-    icon: Network,
-    emptyTitle: 'Noch keine Teams',
-    emptyText: 'Jede Person gehört zu genau einem Team. Wer ein Team leitet, genehmigt dessen Anträge.',
   },
   '/verwaltung/einstellungen': {
     title: 'Einstellungen',

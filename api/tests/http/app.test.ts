@@ -71,6 +71,40 @@ describe('API', () => {
     expect(mine).toMatchObject({ balances: [{ year: 2027, pending: 4.5, remaining: 25.5 }], requests: [{ status: 'Offen', days: 4.5 }] });
   });
 
+  it('lässt die Leitung entscheiden und die Person zurückziehen', async () => {
+    const bearer = await token(authUserId);
+    const teamId = (await db.query<{ team_id: string }>('select team_id from bp_employees where id = $1', [employeeId])).rows[0]!.team_id;
+    const lead = await createEmployee(db, { teamId, firstname: 'Thomas' });
+    await db.query('update bp_teams set lead_id = $1 where id = $2', [lead.id, teamId]);
+    const asLead = { authorization: `Bearer ${await token(lead.authUserId!)}`, 'content-type': 'application/json' };
+    const asLukas = { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' };
+
+    const first = (await (await post({ start: '2027-01-11', end: '2027-01-12', requestKey: randomUUID() }, bearer)).json()) as { id: string };
+    const second = (await (await post({ start: '2027-02-01', end: '2027-02-02', requestKey: randomUUID() }, bearer)).json()) as { id: string };
+
+    const list = await (await app.request('/api/requests', { headers: asLead })).json();
+    expect(list.open.map((item: { id: string }) => item.id)).toEqual([first.id, second.id]);
+    expect(await (await app.request('/api/requests', { headers: asLukas })).json()).toEqual({ open: [], decided: [] });
+
+    const decide = (id: string, body: unknown, headers = asLead) =>
+      app.request(`/api/vacations/${id}/decision`, { method: 'POST', headers, body: JSON.stringify(body) });
+    expect((await decide(first.id, { decision: 'Vielleicht' })).status).toBe(400);
+    expect((await decide('kein-antrag', { decision: 'Genehmigt' })).status).toBe(400);
+    expect((await decide(first.id, { decision: 'Genehmigt' }, asLukas)).status).toBe(403);
+    expect((await decide(first.id, { decision: 'Abgelehnt' })).status).toBe(400);
+    expect((await decide(first.id, { decision: 'Genehmigt', note: 'Gern' })).status).toBe(204);
+    expect((await decide(first.id, { decision: 'Genehmigt' })).status).toBe(409);
+
+    const withdraw = (id: string, headers = asLukas) => app.request(`/api/vacations/${id}/withdraw`, { method: 'POST', headers });
+    expect((await withdraw(second.id, asLead)).status).toBe(403);
+    expect((await withdraw(second.id)).status).toBe(204);
+    expect((await withdraw(first.id)).status).toBe(409);
+
+    const mine = await (await app.request('/api/vacations', { headers: asLukas })).json();
+    expect(mine.approver).toBe('Thomas Person');
+    expect(mine.requests.map((r: { status: string }) => r.status)).toEqual(['Storniert', 'Genehmigt']);
+  });
+
   it('übersetzt fehlerhafte Eingaben und fachliche Fehler in Statuscodes', async () => {
     const bearer = await token(authUserId);
     expect((await post({ start: '11.01.2027', end: '2027-01-15', requestKey: randomUUID() }, bearer)).status).toBe(400);

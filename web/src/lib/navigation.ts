@@ -28,6 +28,7 @@ const ADMIN: NavGroup[] = [
     items: [
       { to: '/kalender', label: 'Kalender', icon: 'calendar', mobile: true },
       { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
+      { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun' },
       { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
     ],
   },
@@ -58,19 +59,26 @@ const MITARBEITER: NavGroup[] = [
   },
 ]
 
-export function navFor(role: Role): NavGroup[] {
-  return role === 'admin' ? ADMIN : MITARBEITER
+/** Wer ein Team leitet, entscheidet über dessen Anträge. */
+const LEAD: NavGroup[] = [
+  { items: [...MITARBEITER[0]!.items, { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true }] },
+]
+
+/** `lead`: Die Person leitet ein Team (Führungskraft ist keine Rolle, sondern die Leitung am Team). */
+export function navFor(role: Role, lead = false): NavGroup[] {
+  if (role === 'admin') return ADMIN
+  return lead ? LEAD : MITARBEITER
 }
 
-export function mobileNavFor(role: Role): NavItem[] {
-  return navFor(role).flatMap((group) => group.items).filter((item) => item.mobile).slice(0, 4)
+export function mobileNavFor(role: Role, lead = false): NavItem[] {
+  return navFor(role, lead).flatMap((group) => group.items).filter((item) => item.mobile).slice(0, 4)
 }
 
 const paths = (groups: NavGroup[]) => groups.flatMap((group) => group.items.map((item) => item.to))
 
 /** Seiten, die nur im Admin-Menü stehen. */
 export function adminOnlyPath(path: string): boolean {
-  return paths(ADMIN).includes(path) && !paths(MITARBEITER).includes(path)
+  return paths(ADMIN).includes(path) && !paths(LEAD).includes(path)
 }
 
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', mitarbeiter: 'Mitarbeitende' }
@@ -82,8 +90,8 @@ export interface Crumb {
 }
 
 /** Breadcrumb zur aktuellen Seite: der Weg zurück (Übersicht, Gruppe) und die Seite selbst. */
-export function breadcrumbFor(role: Role, path: string): { page: string; trail: Crumb[] } {
-  for (const group of navFor(role)) {
+export function breadcrumbFor(role: Role, path: string, lead = false): { page: string; trail: Crumb[] } {
+  for (const group of navFor(role, lead)) {
     const item = group.items.find((candidate) => candidate.to === path)
     if (!item || item === home) continue
     const trail: Crumb[] = [{ label: home.label, to: home.to }]

@@ -61,10 +61,11 @@ function UserMenuItems() {
 
 /** Rahmen aller Seiten nach der Anmeldung: Seitenleiste und Kopfzeile, am Handy Kopf- und Fußleiste. */
 export function AppLayout() {
-  const { name, role } = useAuth()
+  const { name, role, me } = useAuth()
+  const lead = (me?.leadsTeamIds.length ?? 0) > 0
   const { pathname } = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const crumb = breadcrumbFor(role, pathname)
+  const crumb = breadcrumbFor(role, pathname, lead)
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
@@ -76,7 +77,7 @@ export function AppLayout() {
           </div>
           <p className="px-2.5 pb-2 text-xs text-text-muted">Ansicht: {ROLE_LABEL[role]}</p>
 
-          {navFor(role).map((group, index) => (
+          {navFor(role, lead).map((group, index) => (
             <div key={group.title ?? index} className="flex flex-col gap-px">
               {group.title && <p className="px-2.5 pt-3.5 pb-1 text-xs text-text-faint">{group.title}</p>}
               {group.items.map((item) => {
@@ -153,7 +154,7 @@ export function AppLayout() {
 
         {/* Leiste unten am Handy */}
         <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 flex border-t border-border bg-surface-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
-          {mobileNavFor(role).map((item) => {
+          {mobileNavFor(role, lead).map((item) => {
             const Icon = ICONS[item.icon]
             return (
               <NavLink

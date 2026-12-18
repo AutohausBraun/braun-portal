@@ -6,7 +6,9 @@ import { accessFor } from '@/lib/auth-rules'
 import { adminOnlyPath } from '@/lib/navigation'
 import { supabase } from '@/lib/supabase'
 import { LoginPage } from '@/pages/LoginPage'
+import { MyVacationPage } from '@/pages/MyVacationPage'
 import { NewPasswordPage } from '@/pages/NewPasswordPage'
+import { RequestsPage } from '@/pages/RequestsPage'
 import { SECTIONS, SectionPage } from '@/pages/SectionPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { StartPage } from '@/pages/StartPage'
@@ -56,6 +58,8 @@ export default function App() {
                   <Route path={path} element={<SectionPage path={path} />} />
                 </Route>
               ))}
+              <Route path="/urlaub" element={<MyVacationPage />} />
+              <Route path="/antraege" element={<RequestsPage />} />
               <Route element={<Protected adminOnly />}>
                 <Route path="/verwaltung/nutzer" element={<UsersPage />} />
                 <Route path="/teams" element={<TeamsPage />} />

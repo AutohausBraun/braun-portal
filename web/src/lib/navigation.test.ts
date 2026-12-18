@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { adminOnlyPath, breadcrumbFor, mobileNavFor, navFor } from './navigation'
 
-const labels = (role: 'admin' | 'mitarbeiter') => navFor(role).flatMap((group) => group.items.map((item) => item.label))
+const labels = (role: 'admin' | 'mitarbeiter', lead = false) =>
+  navFor(role, lead).flatMap((group) => group.items.map((item) => item.label))
 
 describe('navFor', () => {
   it('zeigt Mitarbeitenden nur den eigenen Bereich', () => {
     expect(labels('mitarbeiter')).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub'])
+  })
+
+  it('zeigt der Teamleitung zusätzlich die Anträge', () => {
+    expect(labels('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
+    expect(mobileNavFor('mitarbeiter', true).map((item) => item.label)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
+  })
+
+  it('gibt Admins auch den eigenen Urlaub', () => {
+    expect(labels('admin')).toContain('Mein Urlaub')
+    expect(breadcrumbFor('admin', '/urlaub').page).toBe('Mein Urlaub')
   })
 
   it('zeigt Admins Abwesenheiten, Team und Verwaltung', () => {
@@ -30,7 +41,6 @@ describe('mobileNavFor', () => {
 describe('adminOnlyPath', () => {
   it('sperrt alles, was nur im Admin-Menü steht', () => {
     expect(adminOnlyPath('/verwaltung/nutzer')).toBe(true)
-    expect(adminOnlyPath('/antraege')).toBe(true)
     expect(adminOnlyPath('/mitarbeitende')).toBe(true)
   })
 
@@ -38,6 +48,7 @@ describe('adminOnlyPath', () => {
     expect(adminOnlyPath('/')).toBe(false)
     expect(adminOnlyPath('/kalender')).toBe(false)
     expect(adminOnlyPath('/urlaub')).toBe(false)
+    expect(adminOnlyPath('/antraege')).toBe(false)
   })
 })
 

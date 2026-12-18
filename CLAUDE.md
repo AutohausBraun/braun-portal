@@ -98,6 +98,19 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Urlaub lässt sich nur für bestätigte Jahre beantragen. Feiertage eines bestätigten Jahres bleiben fest; aufheben geht
   nur, solange es keine offenen oder genehmigten Urlaubsanträge im Jahr gibt (sie speichern ihre gebuchten Tage).
 
+## Urlaub beantragen und entscheiden
+
+- Seiten `/urlaub` (`web/src/pages/MyVacationPage.tsx`, Panel `web/src/components/VacationPanel.tsx`) und `/antraege`
+  (`web/src/pages/RequestsPage.tsx`); Regeln für die Oberfläche in `web/src/lib/vacation-rules.ts`.
+- Backend: beantragen in `api/src/usecases/request-vacation.ts`, entscheiden und zurückziehen in
+  `api/src/usecases/decide-vacation.ts`, Freigaberegel in `api/src/domain/approval.ts`.
+- Routen: `GET /vacations` (Konto, eigene Anträge, `approver`), `POST /vacations`, `POST /vacations/:id/withdraw`,
+  `GET /requests` → `{ open, decided }`, `POST /vacations/:id/decision` (`decision` Genehmigt/Abgelehnt, `note`).
+- Freigabe: Leitung für ihr Team, Admins für alle, niemand für sich selbst; über Anträge von Admins entscheidet nur ein
+  anderer Admin. Ablehnen braucht einen Grund. Zurückziehen kann nur die Person selbst, solange der Antrag offen ist
+  (Status `Storniert`, angezeigt als „Zurückgezogen“).
+- Menü: „Anträge“ sehen Admins und wer ein Team leitet (`navFor(role, lead)`); „Mein Urlaub“ haben alle.
+
 ## Umgebung des Backends
 
 - Immer: `DATABASE_URL`. In `api/.env` steht immer die lokale Datenbank; gegen Supabase nur einmalig mit

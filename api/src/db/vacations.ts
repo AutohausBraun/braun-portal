@@ -12,10 +12,13 @@ export interface VacationRow {
   bookedDates: IsoDate[];
   note: string;
   decisionNote: string;
+  /** Wer entschieden oder zurückgezogen hat. */
+  decidedBy: string | null;
 }
 
 const COLUMNS = `id, start_date as "start", end_date as "end", status, half_start as "halfStart",
-  half_end as "halfEnd", booked_dates::text[] as "bookedDates", note, decision_note as "decisionNote"`;
+  half_end as "halfEnd", booked_dates::text[] as "bookedDates", note, decision_note as "decisionNote",
+  (select d.firstname || ' ' || d.lastname from public.bp_employees d where d.id = decided_by) as "decidedBy"`;
 
 export async function listVacations(db: Queryable, employeeId: string, onlyActive = false): Promise<VacationRow[]> {
   const { rows } = await db.query<VacationRow>(

@@ -1,165 +1,188 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
+import { Plus, Sun, Undo2 } from 'lucide-react'
+import { AlertDialog } from 'radix-ui'
+import { useCallback, useEffect, useState } from 'react'
+import { Chip } from '@/components/Chip'
+import { NoticeBar, type Notice } from '@/components/Form'
+import { EmptyState, PageHeader, Panel } from '@/components/Page'
+import { VacationPanel } from '@/components/VacationPanel'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { api, type MyVacation } from '@/lib/api'
+import { api, type Balance, type MyVacation } from '@/lib/api'
 import { formatDay, formatDays, formatRange } from '@/lib/format'
+import { halfDayText, statusChip } from '@/lib/vacation-rules'
 
-type Balance = MyVacation['balances'][number]
 type Request = MyVacation['requests'][number]
 
-const STATUS_VARIANT = { Offen: 'secondary', Genehmigt: 'default', Abgelehnt: 'destructive', Storniert: 'outline' } as const
-
+/** Eigenes Urlaubskonto und eigene Anträge; Urlaub beantragen und offene Anträge zurückziehen. */
 export function MyVacationPage() {
   const [data, setData] = useState<MyVacation | null>(null)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [notice, setNotice] = useState<Notice>(null)
+  const [asking, setAsking] = useState(false)
+  const [toWithdraw, setToWithdraw] = useState<Request | null>(null)
 
-  const load = useCallback(() => api.myVacation().then(setData, (e: Error) => setError(e.message)), [])
-  useEffect(() => void load(), [load])
-
-  if (error) return <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
-  if (!data) return <p className="text-sm text-muted-foreground">Lädt …</p>
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-      <div className="grid content-start gap-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {data.balances.map((balance) => <BalanceCard key={balance.year} balance={balance} />)}
-          {data.balances.length === 0 && (
-            <p className="text-sm text-muted-foreground">Für dieses Jahr ist noch kein Urlaubsanspruch hinterlegt.</p>
-          )}
-        </div>
-        <Card>
-          <CardHeader><CardTitle>Meine Anträge</CardTitle></CardHeader>
-          <CardContent>
-            {data.requests.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Noch keine Urlaubsanträge.</p>
-            ) : (
-              <ul className="divide-y">{data.requests.map((request) => <RequestRow key={request.id} request={request} />)}</ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-      <RequestForm onCreated={load} />
-    </div>
-  )
-}
-
-function BalanceCard({ balance }: { balance: Balance }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardDescription>Resturlaub {balance.year}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{formatDays(balance.remaining)}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-2 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Jahresanspruch</dt><dd className="text-right tabular-nums">{formatDays(balance.entitlement)}</dd>
-          {balance.carry > 0 && (
-            <>
-              <dt className="text-muted-foreground">Übertrag bis {formatDay(balance.carryUntil)}</dt>
-              <dd className="text-right tabular-nums">{formatDays(balance.carry)}</dd>
-            </>
-          )}
-          <dt className="text-muted-foreground">Genehmigt</dt><dd className="text-right tabular-nums">{formatDays(balance.approved)}</dd>
-          <dt className="text-muted-foreground">Beantragt</dt><dd className="text-right tabular-nums">{formatDays(balance.pending)}</dd>
-        </dl>
-      </CardContent>
-    </Card>
-  )
-}
-
-function RequestRow({ request }: { request: Request }) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-      <div>
-        <p className="font-medium">{formatRange(request.start, request.end)}</p>
-        <p className="text-sm text-muted-foreground">
-          {formatDays(request.days)}
-          {request.note && ` · ${request.note}`}
-          {request.decisionNote && ` · Antwort: ${request.decisionNote}`}
-        </p>
-      </div>
-      <Badge variant={STATUS_VARIANT[request.status]}>{request.status}</Badge>
-    </li>
-  )
-}
-
-const emptyForm = { start: '', end: '', halfStart: false, halfEnd: false, note: '' }
-
-function RequestForm({ onCreated }: { onCreated: () => void }) {
-  const [form, setForm] = useState(emptyForm)
-  // Bleibt bis zum Erfolg gleich: Ein doppelt gesendeter Antrag wird nur einmal angelegt.
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
-  const singleDay = form.start !== '' && form.start === form.end
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    setMessage(null)
+  const load = useCallback(async () => {
     try {
-      const result = await api.requestVacation({ ...form, requestKey })
-      setMessage({ text: `Antrag über ${formatDays(result.days)} wurde gestellt.`, error: false })
-      setForm(emptyForm)
-      setRequestKey(crypto.randomUUID())
-      onCreated()
-    } catch (e) {
-      setMessage({ text: (e as Error).message, error: true })
-    } finally {
-      setBusy(false)
+      setData(await api.myVacation())
+      setLoadError('')
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Es ist ein Fehler aufgetreten.')
     }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function withdraw() {
+    const request = toWithdraw
+    setToWithdraw(null)
+    if (!request) return
+    try {
+      await api.withdrawVacation(request.id)
+      setNotice({ text: `Antrag ${formatRange(request.start, request.end)} zurückgezogen. Die Tage sind wieder frei.` })
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : 'Es ist ein Fehler aufgetreten.', bad: true })
+    }
+    await load()
   }
 
   return (
-    <Card className="content-start self-start">
-      <CardHeader>
-        <CardTitle>Urlaub beantragen</CardTitle>
-        <CardDescription>Wochenenden, Feiertage und freie Tage werden nicht abgezogen.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="start">Erster Tag</Label>
-              <Input id="start" type="date" required value={form.start}
-                onChange={(e) => setForm({ ...form, start: e.target.value, end: form.end && form.end >= e.target.value ? form.end : e.target.value })} />
+    <>
+      <PageHeader title="Mein Urlaub" text={data ? `Über deine Anträge entscheidet ${data.approver}.` : 'Urlaubskonto und eigene Anträge.'}>
+        <Button onClick={() => setAsking(true)} disabled={!data}>
+          <Plus />
+          Urlaub beantragen
+        </Button>
+      </PageHeader>
+
+      <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+
+      {loadError ? (
+        <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+          <h2 className="text-[15px] font-bold text-text-strong">Dein Urlaub konnte nicht geladen werden</h2>
+          <p className="max-w-sm text-[13px] text-text-muted">{loadError}</p>
+          <Button variant="outline" onClick={() => void load()}>Erneut versuchen</Button>
+        </Panel>
+      ) : !data ? (
+        <Panel className="px-6 py-14 text-center text-[13px] text-text-muted">Urlaub wird geladen …</Panel>
+      ) : (
+        <>
+          {data.balances.length === 0 ? (
+            <Panel className="px-5 py-4 text-[13px] text-text-muted">
+              Für dieses Jahr ist noch kein Urlaubsanspruch hinterlegt. Bitte bei einem Admin melden.
+            </Panel>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {data.balances.map((balance) => <BalanceCard key={balance.year} balance={balance} />)}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="end">Letzter Tag</Label>
-              <Input id="end" type="date" required min={form.start} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
-            </div>
-          </div>
-          <div className="grid gap-2">
-            <Label className="font-normal">
-              <Checkbox checked={form.halfStart} onCheckedChange={(checked) => setForm({ ...form, halfStart: checked === true, halfEnd: singleDay ? false : form.halfEnd })} />
-              {singleDay ? 'Nur ein halber Tag' : 'Erster Tag nur halb'}
-            </Label>
-            {!singleDay && (
-              <Label className="font-normal">
-                <Checkbox checked={form.halfEnd} onCheckedChange={(checked) => setForm({ ...form, halfEnd: checked === true })} />
-                Letzter Tag nur halb
-              </Label>
-            )}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="note">Notiz (optional)</Label>
-            <Textarea id="note" maxLength={500} rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          </div>
-          {message && (
-            <Alert variant={message.error ? 'destructive' : 'default'}>
-              <AlertDescription>{message.text}</AlertDescription>
-            </Alert>
           )}
-          <Button type="submit" disabled={busy}>Antrag stellen</Button>
-        </form>
-      </CardContent>
-    </Card>
+
+          {data.requests.length === 0 ? (
+            <EmptyState icon={Sun} title="Noch keine Anträge" text="Deine Urlaubsanträge erscheinen hier mit ihrem Stand." />
+          ) : (
+            <Panel aria-label="Meine Anträge">
+              <h2 className="border-b border-border px-3.5 py-3 text-[15px] font-bold text-text-strong">Meine Anträge</h2>
+              <ul>
+                {data.requests.map((request) => (
+                  <RequestRow key={request.id} request={request} onWithdraw={() => setToWithdraw(request)} />
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </>
+      )}
+
+      {asking && data && (
+        <VacationPanel
+          approver={data.approver}
+          onClose={() => setAsking(false)}
+          onCreated={(days) => {
+            setAsking(false)
+            setNotice({ text: `Antrag über ${formatDays(days)} gestellt. ${capitalize(data.approver)} entscheidet darüber.` })
+            void load()
+          }}
+        />
+      )}
+
+      <AlertDialog.Root open={toWithdraw !== null} onOpenChange={(open) => !open && setToWithdraw(null)}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(420px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-strong bg-surface-card p-5 shadow-pop outline-none">
+            <AlertDialog.Title className="text-base font-bold text-text-strong">Antrag zurückziehen?</AlertDialog.Title>
+            <AlertDialog.Description className="mt-2 text-[13px] text-text-muted">
+              {toWithdraw && `${formatRange(toWithdraw.start, toWithdraw.end)} (${formatDays(toWithdraw.days)}). `}
+              Die Tage werden wieder frei. Den Antrag kannst du danach nicht wieder öffnen.
+            </AlertDialog.Description>
+            <div className="mt-5 flex justify-end gap-2">
+              <AlertDialog.Cancel asChild>
+                <Button variant="outline">Abbrechen</Button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <Button variant="outline" onClick={() => void withdraw()}>
+                  <Undo2 />
+                  Zurückziehen
+                </Button>
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+    </>
+  )
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+function BalanceCard({ balance }: { balance: Balance }) {
+  const rows: [string, number][] = [
+    ['Jahresanspruch', balance.entitlement],
+    ...(balance.carry > 0 ? [[`Übertrag bis ${formatDay(balance.carryUntil)}`, balance.carry] as [string, number]] : []),
+    ['Genehmigt', balance.approved],
+    ['Beantragt', balance.pending],
+  ]
+  return (
+    <Panel className="flex flex-col gap-3 p-4">
+      <div>
+        <p className="text-[12.5px] font-semibold text-text-muted">Resturlaub {balance.year}</p>
+        <p className="text-[28px] leading-tight font-bold text-text-strong tabular-nums">{formatDays(balance.remaining)}</p>
+      </div>
+      <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-text-muted">{label}</dt>
+            <dd className="text-right text-text-secondary tabular-nums">{formatDays(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  )
+}
+
+function RequestRow({ request, onWithdraw }: { request: Request; onWithdraw: () => void }) {
+  const chip = statusChip(request.status)
+  const half = halfDayText(request)
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3.5 py-3 last:border-b-0">
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-semibold text-text-strong tabular-nums">{formatRange(request.start, request.end)}</p>
+        <p className="text-[12.5px] text-text-muted">
+          {formatDays(request.days)}
+          {half && ` · ${half}`}
+          {request.note && ` · ${request.note}`}
+        </p>
+        {request.decisionNote && (
+          <p className="mt-1 text-[12.5px] text-text-secondary">
+            {request.decidedBy ?? 'Antwort'}: „{request.decisionNote}“
+          </p>
+        )}
+      </div>
+      <Chip tone={chip.tone}>{chip.label}</Chip>
+      {request.status === 'Offen' && (
+        <Button variant="outline" className="h-8" onClick={onWithdraw}>
+          <Undo2 />
+          Zurückziehen
+        </Button>
+      )}
+    </li>
   )
 }

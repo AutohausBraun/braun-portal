@@ -1,4 +1,4 @@
-import { Calendar, FileText, Inbox, SquarePlus, Sun, Users, type LucideIcon } from 'lucide-react'
+import { Calendar, FileText, SquarePlus, Users, type LucideIcon } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/Page'
 
 interface Section {
@@ -17,20 +17,6 @@ export const SECTIONS: Record<string, Section> = {
     icon: Calendar,
     emptyTitle: 'Noch keine Abwesenheiten',
     emptyText: 'Genehmigter und beantragter Urlaub erscheint hier in der Wochen-, Monats- und Jahresansicht.',
-  },
-  '/urlaub': {
-    title: 'Mein Urlaub',
-    text: 'Urlaubskonto und eigene Anträge.',
-    icon: Sun,
-    emptyTitle: 'Noch keine Anträge',
-    emptyText: 'Anspruch, genommene und beantragte Tage sowie deine Anträge stehen hier.',
-  },
-  '/antraege': {
-    title: 'Anträge',
-    text: 'Offene und erledigte Urlaubsanträge.',
-    icon: Inbox,
-    emptyTitle: 'Keine offenen Anträge',
-    emptyText: 'Neue Anträge erscheinen hier zum Genehmigen oder Ablehnen.',
   },
   '/krankmeldungen': {
     title: 'Krankmeldungen',

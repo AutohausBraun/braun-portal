@@ -1,5 +1,6 @@
+import { activeLeadName } from '../db/decisions.js';
 import { listAllowances, listVacations, type VacationRow } from '../db/vacations.js';
-import type { Actor } from '../domain/actor.js';
+import { isAdmin, type Actor } from '../domain/actor.js';
 import { calcBalance, type Balance, type YearBooking } from '../domain/balance.js';
 import { yearOf } from '../domain/dates.js';
 import { sumDays, weigh } from '../domain/vacation-days.js';
@@ -9,14 +10,17 @@ export interface MyVacation {
   /** Urlaubskonto für das laufende und das folgende Jahr, soweit ein Anspruch hinterlegt ist. */
   balances: Balance[];
   requests: (Omit<VacationRow, 'bookedDates'> & { days: number })[];
+  /** Wer über die Anträge entscheidet: Name der Teamleitung, sonst „ein Admin“; bei Admins „ein anderer Admin“. */
+  approver: string;
 }
 
 export async function getMyVacation(deps: Deps, actor: Actor): Promise<MyVacation> {
   const today = deps.today();
   const thisYear = yearOf(today);
-  const [vacations, allowances] = await Promise.all([
+  const [vacations, allowances, lead] = await Promise.all([
     listVacations(deps.db, actor.id),
     listAllowances(deps.db, actor.id, [thisYear, thisYear + 1]),
+    isAdmin(actor) ? Promise.resolve(null) : activeLeadName(deps.db, actor.teamId, actor.id),
   ]);
 
   const counted: YearBooking[] = vacations.flatMap((vacation) =>
@@ -33,5 +37,6 @@ export async function getMyVacation(deps: Deps, actor: Actor): Promise<MyVacatio
       ...vacation,
       days: sumDays(weigh(bookedDates, vacation.halfStart, vacation.halfEnd)),
     })),
+    approver: lead ?? (isAdmin(actor) ? 'ein anderer Admin' : 'ein Admin'),
   };
 }

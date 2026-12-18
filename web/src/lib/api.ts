@@ -33,8 +33,32 @@ export interface MyVacation {
     halfEnd: boolean
     note: string
     decisionNote: string
+    /** Wer entschieden oder zurückgezogen hat. */
+    decidedBy: string | null
     days: number
   }[]
+  /** Wer über die Anträge entscheidet: Name der Teamleitung oder „ein Admin“. */
+  approver: string
+}
+
+/** Ein Antrag, über den die angemeldete Person entscheiden darf. */
+export interface DecisionItem {
+  id: string
+  employee: { id: string; name: string }
+  team: string
+  start: string
+  end: string
+  halfStart: boolean
+  halfEnd: boolean
+  days: number
+  status: 'Offen' | 'Genehmigt' | 'Abgelehnt'
+  note: string
+  decisionNote: string
+  decidedBy: string | null
+  decidedAt: string | null
+  createdAt: string
+  /** Wer aus dem Team im selben Zeitraum schon fehlt. */
+  overlaps: string[]
 }
 
 export interface VacationRequest {
@@ -161,6 +185,10 @@ export const api = {
   me: () => call<Me>('/me'),
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
+  withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
+  requestsToDecide: () => call<{ open: DecisionItem[]; decided: DecisionItem[] }>('/requests'),
+  decideVacation: (id: string, decision: 'Genehmigt' | 'Abgelehnt', note: string) =>
+    call<null>(`/vacations/${id}/decision`, { decision, note }),
 
   // Nutzerverwaltung, nur für Admins. Das Backend prüft Rolle und Regeln selbst.
   users: () => call<{ users: PortalUser[]; teams: Team[] }>('/users'),

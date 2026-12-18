@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 import type { Actor } from '../domain/actor.js';
 import { DomainError, type ErrorKind } from '../domain/errors.js';
+import { decideVacation, listRequestsToDecide, withdrawVacation } from '../usecases/decide-vacation.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
@@ -32,6 +33,9 @@ const vacationRequest = z.object({
   note: z.string().max(500).default(''),
   requestKey: z.uuid(),
 });
+
+const vacationId = z.object({ id: z.uuid() });
+const decisionInput = z.object({ decision: z.enum(['Genehmigt', 'Abgelehnt']), note: z.string().default('') });
 
 const userInput = z.object({
   firstname: z.string().trim().min(1).max(80),
@@ -101,6 +105,22 @@ export function createApp(deps: HttpDeps) {
         return c.json(await requestVacation(deps, actor, { ...input, employeeId: input.employeeId ?? actor.id }), 201);
       },
     )
+    // Entscheiden: Teamleitung für ihr Team, Admins für alle; die Person zieht eigene offene Anträge zurück.
+    .get('/requests', signedIn, async (c) => c.json(await listRequestsToDecide(deps, c.get('actor'))))
+    .post('/vacations/:id/decision', signedIn, zValidator('param', vacationId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diesen Antrag gibt es nicht.' }, 400);
+    }), zValidator('json', decisionInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => {
+      await decideVacation(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'));
+      return c.body(null, 204);
+    })
+    .post('/vacations/:id/withdraw', signedIn, zValidator('param', vacationId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diesen Antrag gibt es nicht.' }, 400);
+    }), async (c) => {
+      await withdrawVacation(deps, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    })
     // Nutzerverwaltung: Die Anwendungsfälle lassen nur Admins durch.
     .get('/users', signedIn, async (c) => c.json(await listUsers(deps, c.get('actor'))))
     .post('/users', signedIn, zValidator('json', userInput, (result, c) => {

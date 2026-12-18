@@ -9,16 +9,19 @@ import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
 import { createTeam, deleteTeam, listTeamOverview, updateTeam } from '../usecases/teams.js';
 import { deleteAllowance, listUserAllowances, saveAllowance } from '../usecases/allowances.js';
+import {
+  addHoliday, confirmCalendarYear, deleteHoliday, getCalendarYear, importHolidays, unconfirmCalendarYear, type HolidayDeps,
+} from '../usecases/holidays.js';
 import { createUser, deleteUser, listUsers, sendPasswordLink, updateUser, type UserDeps } from '../usecases/users.js';
 import type { VerifyToken } from './auth.js';
 
-export interface HttpDeps extends UserDeps {
+export interface HttpDeps extends UserDeps, HolidayDeps {
   verifyToken: VerifyToken;
 }
 
 type Env = { Variables: { actor: Actor } };
 
-const STATUS = { validation: 400, forbidden: 403, not_found: 404, conflict: 409 } as const satisfies Record<ErrorKind, number>;
+const STATUS = { validation: 400, forbidden: 403, not_found: 404, conflict: 409, unavailable: 503 } as const satisfies Record<ErrorKind, number>;
 
 const vacationRequest = z.object({
   employeeId: z.uuid().optional(),
@@ -46,6 +49,10 @@ const teamInput = z.object({ name: z.string().trim().min(1).max(80) });
 const teamPatch = teamInput.partial().extend({ leadId: z.uuid().nullable().optional() });
 const teamId = z.object({ id: z.uuid() });
 const allowanceYear = z.object({ id: z.uuid(), year: z.coerce.number().int().min(2020).max(2100) });
+const calendarYear = z.object({ year: z.coerce.number().int().min(2020).max(2100) });
+const holidayDay = z.object({ day: z.iso.date() });
+const holidayInput = z.object({ day: z.iso.date(), name: z.string() });
+const badYear = 'Bitte ein Jahr zwischen 2020 und 2100 wählen.';
 const allowanceInput = z.object({
   days: z.number(),
   carry: z.number(),
@@ -168,6 +175,37 @@ export function createApp(deps: HttpDeps) {
     }), async (c) => {
       const { id, year } = c.req.valid('param');
       await deleteAllowance(deps, c.get('actor'), id, year);
+      return c.body(null, 204);
+    })
+    // Feiertage und Kalenderjahr: nur für Admins.
+    .get('/calendar/:year', signedIn, zValidator('param', calendarYear, (result, c) => {
+      if (!result.success) return c.json({ error: badYear }, 400);
+    }), async (c) => c.json(await getCalendarYear(deps, c.get('actor'), c.req.valid('param').year)))
+    .post('/calendar/:year/import', signedIn, zValidator('param', calendarYear, (result, c) => {
+      if (!result.success) return c.json({ error: badYear }, 400);
+    }), async (c) => c.json(await importHolidays(deps, c.get('actor'), c.req.valid('param').year)))
+    .post('/calendar/:year/confirm', signedIn, zValidator('param', calendarYear, (result, c) => {
+      if (!result.success) return c.json({ error: badYear }, 400);
+    }), async (c) => {
+      await confirmCalendarYear(deps, c.get('actor'), c.req.valid('param').year);
+      return c.body(null, 204);
+    })
+    .delete('/calendar/:year/confirm', signedIn, zValidator('param', calendarYear, (result, c) => {
+      if (!result.success) return c.json({ error: badYear }, 400);
+    }), async (c) => {
+      await unconfirmCalendarYear(deps, c.get('actor'), c.req.valid('param').year);
+      return c.body(null, 204);
+    })
+    .post('/calendar/holidays', signedIn, zValidator('json', holidayInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte Datum und Namen prüfen.' }, 400);
+    }), async (c) => {
+      await addHoliday(deps, c.get('actor'), c.req.valid('json'));
+      return c.body(null, 201);
+    })
+    .delete('/calendar/holidays/:day', signedIn, zValidator('param', holidayDay, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte ein gültiges Datum wählen.' }, 400);
+    }), async (c) => {
+      await deleteHoliday(deps, c.get('actor'), c.req.valid('param').day);
       return c.body(null, 204);
     });
 }

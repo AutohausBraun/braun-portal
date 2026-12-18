@@ -1,4 +1,5 @@
 import { createPool } from './db/pool.js';
+import { fetchFeiertage } from './holidays/api-feiertage.js';
 import { createApp } from './http/app.js';
 import { createTokenVerifier } from './http/auth.js';
 import { createAuthAdmin, localSecretKey, type AuthAdminConfig } from './supabase/auth-admin.js';
@@ -33,6 +34,7 @@ const app = createApp({
   db: createPool(DATABASE_URL),
   today: todayInBerlin,
   auth: createAuthAdmin(authConfig),
+  holidaySource: fetchFeiertage,
   verifyToken: createTokenVerifier({ jwtSecret: SUPABASE_JWT_SECRET, supabaseUrl: SUPABASE_URL }),
 });
 

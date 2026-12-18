@@ -87,6 +87,17 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Ein Kontingent darf die offenen und genehmigten Tage des Jahres nicht unterschreiten; ein Jahr mit solchen Tagen
   lässt sich nicht löschen.
 
+## Feiertage und Kalenderjahr
+
+- Seite `/verwaltung/einstellungen` (`web/src/pages/SettingsPage.tsx`, Regeln in `web/src/lib/holiday-rules.ts`), Backend
+  `api/src/usecases/holidays.ts`, Regeln in `api/src/domain/holidays.ts`.
+- Gesetzliche Feiertage holt das Backend von `https://get.api-feiertage.de` (nur BW, `api/src/holidays/api-feiertage.ts`);
+  in Tests ist die Quelle eine Attrappe (`holidaySource`). Der Dienst kennt nur wenige Jahre im Voraus; danach von Hand.
+- Routen: `GET /calendar/:year`, `POST /calendar/:year/import`, `POST|DELETE /calendar/:year/confirm`,
+  `POST /calendar/holidays` (`day`, `name`), `DELETE /calendar/holidays/:day`.
+- Urlaub lässt sich nur für bestätigte Jahre beantragen. Feiertage eines bestätigten Jahres bleiben fest; aufheben geht
+  nur, solange es keine offenen oder genehmigten Urlaubsanträge im Jahr gibt (sie speichern ihre gebuchten Tage).
+
 ## Umgebung des Backends
 
 - Immer: `DATABASE_URL`. In `api/.env` steht immer die lokale Datenbank; gegen Supabase nur einmalig mit

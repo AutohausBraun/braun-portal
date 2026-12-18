@@ -49,7 +49,7 @@ export async function requestVacation(deps: Deps, actor: Actor, input: VacationR
 
     const years = [...new Set([yearOf(input.start), yearOf(input.end)])];
     if (years.length === 2 && years[1]! - years[0]! > 1) years.splice(1, 0, years[0]! + 1);
-    const confirmed = (await tx.query<{ year: number }>('select year from public.bp_calendar_years where year = any($1::int[])', [years])).rows;
+    const confirmed = (await tx.query<{ year: number }>('select year from public.bp_calendar_years where year = any($1::int[]) for share', [years])).rows;
     const missingYear = years.find((year) => !confirmed.some((row) => row.year === year));
     if (missingYear) throw new DomainError('conflict', `Der Feiertagskalender für ${missingYear} ist noch nicht bestätigt.`);
 

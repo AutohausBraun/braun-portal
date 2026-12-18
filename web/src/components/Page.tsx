@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 /** Seitentitel mit Unterzeile und Platz für die Hauptaktionen rechts. */
 export function PageHeader({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
@@ -15,8 +15,8 @@ export function PageHeader({ title, text, children }: { title: string; text?: st
 }
 
 /** Karte im Stil des Designs: 16 px Radius, feiner Rahmen. */
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-border bg-surface-card ${className}`}>{children}</section>
+export function Panel({ children, className = '', ...rest }: ComponentProps<'section'>) {
+  return <section {...rest} className={`rounded-xl border border-border bg-surface-card ${className}`}>{children}</section>
 }
 
 /** Platzhalter für Bereiche, die noch keine Daten haben. */

@@ -9,7 +9,13 @@ import { confirmYear, createEmployee, createTeam, resetData, setAllowance, testP
 const SECRET = 'test-secret-with-at-least-32-characters!';
 const db = testPool();
 const fake = fakeAuth();
-const app = createApp({ db, today: () => '2027-01-02', auth: fake.auth, verifyToken: createTokenVerifier({ jwtSecret: SECRET }) });
+const app = createApp({
+  db,
+  today: () => '2027-01-02',
+  auth: fake.auth,
+  holidaySource: async (year) => [{ day: `${year}-01-01`, name: 'Neujahr' }],
+  verifyToken: createTokenVerifier({ jwtSecret: SECRET }),
+});
 afterAll(() => db.end());
 
 const token = (sub: string, secret = SECRET, expiresIn = '1h') =>
@@ -165,5 +171,32 @@ describe('API', () => {
     expect((await send('DELETE', '/2027')).status).toBe(204);
     expect((await send('DELETE', '/2027')).status).toBe(404);
     expect((await app.request(`/api/users/${randomUUID()}/allowances`, { headers: asAdmin })).status).toBe(404);
+  });
+
+  it('lässt Feiertage nur Admins pflegen und prüft Eingaben', async () => {
+    const teamId = await createTeam(db, 'Service');
+    const admin = await createEmployee(db, { teamId, role: 'admin' });
+    const asEmployee = { authorization: `Bearer ${await token(authUserId)}` };
+    const asAdmin = { authorization: `Bearer ${await token(admin.authUserId!)}`, 'content-type': 'application/json' };
+    const send = (method: string, path: string, body?: unknown) =>
+      app.request(`/api/calendar${path}`, { method, headers: asAdmin, body: body === undefined ? undefined : JSON.stringify(body) });
+
+    expect((await app.request('/api/calendar/2030')).status).toBe(401);
+    expect((await app.request('/api/calendar/2030', { headers: asEmployee })).status).toBe(403);
+    expect((await send('GET', '/zwanzig')).status).toBe(400);
+
+    expect(await (await send('POST', '/2030/import')).json()).toEqual({ added: 1 });
+    expect((await send('POST', '/holidays', { day: '2030-12-24', name: '' })).status).toBe(400);
+    expect((await send('POST', '/holidays', { day: '24.12.2030', name: 'Heiligabend' })).status).toBe(400);
+    expect((await send('POST', '/holidays', { day: '2030-12-24', name: 'Heiligabend' })).status).toBe(201);
+    expect((await send('DELETE', '/holidays/2030-12-24')).status).toBe(204);
+    expect((await send('DELETE', '/holidays/kein-tag')).status).toBe(400);
+
+    expect((await send('POST', '/2030/confirm')).status).toBe(204);
+    expect(await (await send('GET', '/2030')).json()).toEqual({
+      year: 2030, confirmed: true, holidays: [{ day: '2030-01-01', name: 'Neujahr' }],
+    });
+    expect((await send('POST', '/holidays', { day: '2030-12-24', name: 'Heiligabend' })).status).toBe(409);
+    expect((await send('DELETE', '/2030/confirm')).status).toBe(204);
   });
 });

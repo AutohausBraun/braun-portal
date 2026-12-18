@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { LoginPage } from '@/pages/LoginPage'
 import { NewPasswordPage } from '@/pages/NewPasswordPage'
 import { SECTIONS, SectionPage } from '@/pages/SectionPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { StartPage } from '@/pages/StartPage'
 import { TeamsPage } from '@/pages/TeamsPage'
 import { UsersPage } from '@/pages/UsersPage'
@@ -58,6 +59,7 @@ export default function App() {
               <Route element={<Protected adminOnly />}>
                 <Route path="/verwaltung/nutzer" element={<UsersPage />} />
                 <Route path="/teams" element={<TeamsPage />} />
+                <Route path="/verwaltung/einstellungen" element={<SettingsPage />} />
               </Route>
               <Route path="/verwaltung" element={<Navigate to="/verwaltung/nutzer" replace />} />
             </Route>

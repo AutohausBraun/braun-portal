@@ -120,6 +120,18 @@ export interface UserAllowances {
   next: AllowanceInput & { year: number }
 }
 
+export interface Holiday {
+  day: string
+  name: string
+}
+
+export interface CalendarYear {
+  year: number
+  /** Erst ein bestätigtes Jahr lässt Urlaubsanträge zu. */
+  confirmed: boolean
+  holidays: Holiday[]
+}
+
 /** Fehler mit einer Meldung, die dem Nutzer gezeigt werden kann. */
 export class ApiError extends Error {}
 
@@ -159,6 +171,14 @@ export const api = {
   allowances: (id: string) => call<UserAllowances>(`/users/${id}/allowances`),
   saveAllowance: (id: string, year: number, input: AllowanceInput) => call<null>(`/users/${id}/allowances/${year}`, input, 'PUT'),
   deleteAllowance: (id: string, year: number) => call<null>(`/users/${id}/allowances/${year}`, undefined, 'DELETE'),
+
+  // Feiertage und Kalenderjahr, nur für Admins.
+  calendarYear: (year: number) => call<CalendarYear>(`/calendar/${year}`),
+  importHolidays: (year: number) => call<{ added: number }>(`/calendar/${year}/import`, {}),
+  confirmYear: (year: number) => call<null>(`/calendar/${year}/confirm`, {}),
+  unconfirmYear: (year: number) => call<null>(`/calendar/${year}/confirm`, undefined, 'DELETE'),
+  addHoliday: (holiday: Holiday) => call<null>('/calendar/holidays', holiday),
+  deleteHoliday: (day: string) => call<null>(`/calendar/holidays/${day}`, undefined, 'DELETE'),
 
   // Teamverwaltung, nur für Admins.
   teams: () => call<TeamOverview[]>('/teams'),

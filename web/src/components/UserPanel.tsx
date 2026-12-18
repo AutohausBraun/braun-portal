@@ -2,6 +2,7 @@ import { Check, Plus, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Avatar } from '@/components/Avatar'
+import { SidePanel } from '@/components/SidePanel'
 import { Button } from '@/components/ui/button'
 import type { PortalUser, Team, UserInput } from '@/lib/api'
 import { emptyInput, fullName, toInput, validateUser } from '@/lib/user-rules'
@@ -61,13 +62,7 @@ export function UserPanel({ user, teams, demoteBlocked, onClose, onSave }: Props
   }
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-y-2.5 right-2.5 z-50 flex w-[min(470px,calc(100%-20px))] flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface-card shadow-pop outline-none"
-        >
+    <SidePanel onClose={onClose}>
           <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center gap-2.5 border-b border-border bg-surface-sunken py-3 pr-3 pl-[18px]">
               {user ? (
@@ -161,8 +156,6 @@ export function UserPanel({ user, teams, demoteBlocked, onClose, onSave }: Props
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SidePanel>
   )
 }

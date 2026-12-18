@@ -42,12 +42,26 @@ describe('adminOnlyPath', () => {
 })
 
 describe('breadcrumbFor', () => {
-  it('nennt Gruppe und Seite', () => {
-    expect(breadcrumbFor('admin', '/verwaltung/nutzer')).toEqual({ group: 'Verwaltung', page: 'Nutzer' })
-    expect(breadcrumbFor('mitarbeiter', '/')).toEqual({ group: 'Mein Bereich', page: 'Übersicht' })
+  it('führt von der Seite über die Gruppe zur Übersicht zurück', () => {
+    expect(breadcrumbFor('admin', '/verwaltung/protokoll')).toEqual({
+      page: 'Protokoll',
+      trail: [{ label: 'Übersicht', to: '/' }, { label: 'Verwaltung', to: '/verwaltung/nutzer' }],
+    })
+  })
+
+  it('verlinkt die Gruppe nicht, wenn man schon auf ihrer ersten Seite ist', () => {
+    expect(breadcrumbFor('admin', '/verwaltung/nutzer').trail).toEqual([
+      { label: 'Übersicht', to: '/' },
+      { label: 'Verwaltung', to: null },
+    ])
+  })
+
+  it('braucht für Seiten ohne Gruppe nur den Weg zur Übersicht', () => {
+    expect(breadcrumbFor('mitarbeiter', '/urlaub')).toEqual({ page: 'Mein Urlaub', trail: [{ label: 'Übersicht', to: '/' }] })
+    expect(breadcrumbFor('mitarbeiter', '/')).toEqual({ page: 'Übersicht', trail: [] })
   })
 
   it('fällt bei unbekannter Adresse auf die Übersicht zurück', () => {
-    expect(breadcrumbFor('admin', '/gibt-es-nicht').page).toBe('Übersicht')
+    expect(breadcrumbFor('admin', '/gibt-es-nicht')).toEqual({ page: 'Übersicht', trail: [] })
   })
 })

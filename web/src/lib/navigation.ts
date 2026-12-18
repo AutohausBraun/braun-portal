@@ -75,11 +75,21 @@ export function adminOnlyPath(path: string): boolean {
 
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', mitarbeiter: 'Mitarbeitende' }
 
-export function breadcrumbFor(role: Role, path: string): { group: string; page: string } {
-  const fallback = role === 'admin' ? 'Autohaus Braun' : 'Mein Bereich'
+export interface Crumb {
+  label: string
+  /** Ziel beim Klick; null, wenn man schon dort ist. */
+  to: string | null
+}
+
+/** Breadcrumb zur aktuellen Seite: der Weg zurück (Übersicht, Gruppe) und die Seite selbst. */
+export function breadcrumbFor(role: Role, path: string): { page: string; trail: Crumb[] } {
   for (const group of navFor(role)) {
     const item = group.items.find((candidate) => candidate.to === path)
-    if (item) return { group: group.title ?? fallback, page: item.label }
+    if (!item || item === home) continue
+    const trail: Crumb[] = [{ label: home.label, to: home.to }]
+    const first = group.items[0]!
+    if (group.title) trail.push({ label: group.title, to: first.to === path ? null : first.to })
+    return { page: item.label, trail }
   }
-  return { group: fallback, page: home.label }
+  return { page: home.label, trail: [] }
 }

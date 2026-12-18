@@ -2,6 +2,7 @@ import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Avatar } from '@/components/Avatar'
+import { SidePanel } from '@/components/SidePanel'
 import { Button } from '@/components/ui/button'
 import { api, type AllowanceInput, type AllowanceYear, type PortalUser, type UserAllowances } from '@/lib/api'
 import { deleteBlockedReason, validateAllowance } from '@/lib/allowance-rules'
@@ -140,13 +141,7 @@ export function AllowancePanel({ user, onClose, onChanged }: Props) {
   const suggestion = editing?.suggestedCarry ?? null
 
   return (
-    <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-y-2.5 right-2.5 z-50 flex w-[min(470px,calc(100%-20px))] flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface-card shadow-pop outline-none"
-        >
+    <SidePanel onClose={onClose}>
           <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center gap-2.5 border-b border-border bg-surface-sunken py-3 pr-3 pl-[18px]">
               <Avatar name={name} size={32} />
@@ -325,8 +320,6 @@ export function AllowancePanel({ user, onClose, onChanged }: Props) {
               )}
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SidePanel>
   )
 }

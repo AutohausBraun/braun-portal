@@ -3,7 +3,7 @@ import {
   Sun, User, Users, type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Avatar } from '@/components/Avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -129,11 +129,23 @@ export function AppLayout() {
             >
               <PanelLeft className={icon} strokeWidth={1.8} />
             </button>
-            <div className="flex items-center gap-2.5 text-[15px] text-text-muted">
-              <span>{crumb.group}</span>
-              <span aria-hidden>/</span>
-              <b className="font-semibold text-text-strong">{crumb.page}</b>
-            </div>
+            <nav aria-label="Brotkrumen">
+              <ol className="flex items-center gap-2.5 text-[15px] text-text-muted">
+                {crumb.trail.map((step) => (
+                  <li key={step.label} className="flex items-center gap-2.5">
+                    {step.to ? (
+                      <Link to={step.to} className="rounded-md hover:text-text-strong hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+                        {step.label}
+                      </Link>
+                    ) : (
+                      <span>{step.label}</span>
+                    )}
+                    <span aria-hidden>/</span>
+                  </li>
+                ))}
+                <li aria-current="page" className="font-semibold text-text-strong">{crumb.page}</li>
+              </ol>
+            </nav>
           </div>
 
           <Outlet />

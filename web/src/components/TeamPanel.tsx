@@ -3,6 +3,7 @@ import { Dialog } from 'radix-ui'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/Avatar'
+import { SidePanel } from '@/components/SidePanel'
 import { Chip } from '@/components/Chip'
 import { Button } from '@/components/ui/button'
 import type { TeamOverview } from '@/lib/api'
@@ -59,13 +60,7 @@ export function TeamPanel({ team, teams, onClose, onSave }: Props) {
   }
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-y-2.5 right-2.5 z-50 flex w-[min(470px,calc(100%-20px))] flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface-card shadow-pop outline-none"
-        >
+    <SidePanel onClose={onClose}>
           <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center gap-2.5 border-b border-border bg-surface-sunken py-3 pr-3 pl-[18px]">
               <span className="flex size-8 flex-none items-center justify-center rounded-full bg-border-strong text-text-secondary">
@@ -147,8 +142,6 @@ export function TeamPanel({ team, teams, onClose, onSave }: Props) {
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SidePanel>
   )
 }

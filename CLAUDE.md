@@ -28,6 +28,9 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Farben, Radien und Schrift (Figtree) kommen als Tokens aus `web/src/index.css`: dunkel ist Standard, hell über
   `data-theme="light"`. Knöpfe sind neutral (`primary`), Farbe nur für Status. Markenblau (`brand`) nur vor der Anmeldung.
 - Das Menü je Rolle steht in `web/src/lib/navigation.ts`; Seitenleiste, Handy-Leiste, Breadcrumb und Zugriff lesen von dort.
+  Die Breadcrumb verlinkt zurück zur Übersicht und zur ersten Seite der Gruppe.
+- Seitenpanels rechts (Anlegen, Bearbeiten) bauen auf `web/src/components/SidePanel.tsx` auf: am linken Rand breiter
+  ziehbar, die Breite merkt sich der Browser.
 - Keine Beispieldaten in der Oberfläche: Bereiche ohne Backend zeigen einen Leerzustand (`web/src/pages/SectionPage.tsx`).
 - Erst der Test, dann der Code. Fertig ist, wenn `npm test`, `npm run typecheck` und `npm run build` durchlaufen.
 

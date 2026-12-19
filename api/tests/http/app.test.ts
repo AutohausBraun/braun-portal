@@ -84,7 +84,7 @@ describe('API', () => {
 
     const list = await (await app.request('/api/requests', { headers: asLead })).json();
     expect(list.open.map((item: { id: string }) => item.id)).toEqual([first.id, second.id]);
-    expect(await (await app.request('/api/requests', { headers: asLukas })).json()).toEqual({ open: [], decided: [] });
+    expect(await (await app.request('/api/requests', { headers: asLukas })).json()).toEqual({ open: [], upcoming: [], decided: [] });
 
     const decide = (id: string, body: unknown, headers = asLead) =>
       app.request(`/api/vacations/${id}/decision`, { method: 'POST', headers, body: JSON.stringify(body) });
@@ -103,6 +103,22 @@ describe('API', () => {
     const mine = await (await app.request('/api/vacations', { headers: asLukas })).json();
     expect(mine.approver).toBe('Thomas Person');
     expect(mine.requests.map((r: { status: string }) => r.status)).toEqual(['Storniert', 'Genehmigt']);
+
+    const cancel = (id: string, body: unknown, headers = asLead) =>
+      app.request(`/api/vacations/${id}/cancel`, { method: 'POST', headers, body: JSON.stringify(body) });
+    expect((await cancel(first.id, {})).status).toBe(400);
+    expect((await cancel(first.id, { note: 'Messe' }, asLukas)).status).toBe(403);
+    expect((await cancel(first.id, { note: 'Messe' })).status).toBe(204);
+
+    const bell = await (await app.request('/api/notifications', { headers: asLukas })).json();
+    expect(bell.unread).toBe(2);
+    expect(bell.items[0].title).toBe('Dein genehmigter Urlaub ist storniert');
+    const read = await app.request('/api/notifications/read', { method: 'POST', headers: asLukas, body: JSON.stringify({}) });
+    expect(read.status).toBe(204);
+    expect((await (await app.request('/api/notifications', { headers: asLukas })).json()).unread).toBe(0);
+
+    expect((await app.request('/api/audit', { headers: asLead })).status).toBe(403);
+    expect((await app.request('/api/audit?before=abc', { headers: asLead })).status).toBe(400);
   });
 
   it('übersetzt fehlerhafte Eingaben und fachliche Fehler in Statuscodes', async () => {

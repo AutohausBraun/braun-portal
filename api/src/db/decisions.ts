@@ -13,7 +13,7 @@ export interface DecisionRow {
   halfStart: boolean;
   halfEnd: boolean;
   bookedDates: IsoDate[];
-  status: 'Offen' | 'Genehmigt' | 'Abgelehnt';
+  status: 'Offen' | 'Genehmigt' | 'Abgelehnt' | 'Storniert';
   note: string;
   decisionNote: string;
   decidedBy: string | null;
@@ -22,10 +22,11 @@ export interface DecisionRow {
 }
 
 /**
- * Urlaubsanträge, über die jemand entscheiden darf: offene und in den letzten 60 Tagen entschiedene.
- * `teamIds` null heißt alle Teams (Admin); sonst ohne Anträge von Admins. Die eigenen Anträge sind nie dabei.
+ * Urlaubsanträge, über die jemand entscheiden darf: offene, genehmigte, die noch nicht begonnen haben, und in den
+ * letzten 60 Tagen entschiedene oder von der Leitung stornierte. `teamIds` null heißt alle Teams (Admin); sonst ohne
+ * Anträge von Admins. Die eigenen Anträge sind nie dabei.
  */
-export async function listDecisionRows(db: Queryable, actorId: string, teamIds: string[] | null): Promise<DecisionRow[]> {
+export async function listDecisionRows(db: Queryable, actorId: string, teamIds: string[] | null, today: IsoDate): Promise<DecisionRow[]> {
   const { rows } = await db.query<DecisionRow>(
     `select a.id, a.employee_id as "employeeId", e.firstname || ' ' || e.lastname as "employeeName",
             e.team_id as "teamId", t.name as team, a.start_date as "start", a.end_date as "end",
@@ -39,9 +40,12 @@ export async function listDecisionRows(db: Queryable, actorId: string, teamIds: 
        left join public.bp_employees d on d.id = a.decided_by
       where a.kind = 'vacation' and a.employee_id <> $1 and e.deleted_at is null
         and ($2::uuid[] is null or (e.team_id = any($2::uuid[]) and e.role <> 'admin'))
-        and (a.status = 'Offen' or (a.status in ('Genehmigt', 'Abgelehnt') and a.decided_at > now() - interval '60 days'))
+        and (a.status = 'Offen'
+             or (a.status = 'Genehmigt' and a.start_date > $3)
+             or (a.status in ('Genehmigt', 'Abgelehnt') and a.decided_at > now() - interval '60 days')
+             or (a.status = 'Storniert' and a.decided_by is distinct from a.employee_id and a.decided_at > now() - interval '60 days'))
       order by a.start_date, e.lastname, e.firstname`,
-    [actorId, teamIds],
+    [actorId, teamIds, today],
   );
   return rows;
 }
@@ -67,12 +71,13 @@ export interface LockedVacation {
   teamId: string;
   role: 'admin' | 'mitarbeiter';
   status: string;
+  start: IsoDate;
 }
 
 /** Sperrt den Antrag bis zum Ende der Transaktion, damit nur eine Entscheidung durchgeht. */
 export async function lockVacation(tx: Queryable, id: string): Promise<LockedVacation | undefined> {
   const { rows } = await tx.query<LockedVacation>(
-    `select a.id, a.employee_id as "employeeId", e.team_id as "teamId", e.role, a.status
+    `select a.id, a.employee_id as "employeeId", e.team_id as "teamId", e.role, a.status, a.start_date as "start"
        from public.bp_absences a join public.bp_employees e on e.id = a.employee_id
       where a.id = $1 and a.kind = 'vacation'
       for update of a`,

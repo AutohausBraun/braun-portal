@@ -159,7 +159,7 @@ function BalanceCard({ balance }: { balance: Balance }) {
 }
 
 function RequestRow({ request, onWithdraw }: { request: Request; onWithdraw: () => void }) {
-  const chip = statusChip(request.status)
+  const chip = statusChip(request.status, request.cancelled)
   const half = halfDayText(request)
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3.5 py-3 last:border-b-0">

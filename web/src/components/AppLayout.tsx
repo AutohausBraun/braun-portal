@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import logoUrl from '@/assets/brand/logo-autohaus-braun.png'
 import { Avatar } from '@/components/Avatar'
+import { NotificationBell } from '@/components/NotificationBell'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -109,6 +110,7 @@ export function AppLayout() {
         <header className="flex items-center gap-3 px-4 pt-4 md:hidden">
           <Logo className="h-7" />
           <span className="flex-1 truncate text-lg font-bold text-text-strong">{crumb.page}</span>
+          <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Benutzermenü" className="rounded-full">
               <Avatar name={name} size={34} />
@@ -146,6 +148,9 @@ export function AppLayout() {
                 <li aria-current="page" className="font-semibold text-text-strong">{crumb.page}</li>
               </ol>
             </nav>
+            <div className="ml-auto">
+              <NotificationBell />
+            </div>
           </div>
 
           <Outlet />

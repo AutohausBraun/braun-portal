@@ -21,6 +21,13 @@ export function decisionProblem(decision: Decision, note: string): string | null
   return null;
 }
 
+/** Prüft den Grund einer Stornierung; null heißt in Ordnung. */
+export function cancelProblem(note: string): string | null {
+  if (note.length > 500) return 'Der Grund darf höchstens 500 Zeichen lang sein.';
+  if (!note.trim()) return 'Bitte einen Grund für die Stornierung angeben.';
+  return null;
+}
+
 export interface TeamAbsence {
   employeeId: string;
   name: string;

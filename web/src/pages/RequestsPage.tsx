@@ -1,4 +1,4 @@
-import { Check, Inbox, TriangleAlert, X } from 'lucide-react'
+import { Ban, Check, Inbox, TriangleAlert, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Avatar } from '@/components/Avatar'
@@ -6,15 +6,21 @@ import { Chip } from '@/components/Chip'
 import { Field, NoticeBar, field, type Notice } from '@/components/Form'
 import { EmptyState, PageHeader, Panel } from '@/components/Page'
 import { Button } from '@/components/ui/button'
-import { api, type DecisionItem } from '@/lib/api'
+import { api, type DecisionItem, type RequestsToDecide } from '@/lib/api'
 import { formatDay, formatDays, formatRange } from '@/lib/format'
 import { decisionError, halfDayText, statusChip } from '@/lib/vacation-rules'
 
-type Decision = 'Genehmigt' | 'Abgelehnt'
+type Decision = 'Genehmigt' | 'Abgelehnt' | 'Storniert'
+
+const DIALOG: Record<Decision, { title: string; label: string; field: string; placeholder: string; done: string }> = {
+  Genehmigt: { title: 'Urlaub genehmigen', label: 'Genehmigen', field: 'Kommentar (optional)', placeholder: 'z. B. Schönen Urlaub!', done: 'genehmigt' },
+  Abgelehnt: { title: 'Urlaub ablehnen', label: 'Ablehnen', field: 'Grund', placeholder: 'z. B. Inventur in dieser Woche', done: 'abgelehnt' },
+  Storniert: { title: 'Genehmigten Urlaub stornieren', label: 'Stornieren', field: 'Grund', placeholder: 'z. B. Messe, alle werden gebraucht', done: 'storniert' },
+}
 
 /** Anträge, über die die Teamleitung (für ihr Team) oder ein Admin (für alle) entscheidet. */
 export function RequestsPage() {
-  const [data, setData] = useState<{ open: DecisionItem[]; decided: DecisionItem[] } | null>(null)
+  const [data, setData] = useState<RequestsToDecide | null>(null)
   const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState<Notice>(null)
   const [deciding, setDeciding] = useState<{ item: DecisionItem; decision: Decision } | null>(null)
@@ -75,6 +81,31 @@ export function RequestsPage() {
             </Panel>
           )}
 
+          {data.upcoming.length > 0 && (
+            <Panel aria-label="Genehmigt, noch nicht begonnen">
+              <h2 className="border-b border-border px-3.5 py-3 text-[15px] font-bold text-text-strong">
+                Genehmigt <span className="font-normal text-text-muted">· noch nicht begonnen</span>
+              </h2>
+              <ul>
+                {data.upcoming.map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-start gap-3 border-b border-border px-3.5 py-3 last:border-b-0">
+                    <Avatar name={item.employee.name} />
+                    <RequestText item={item} />
+                    <div className="flex flex-col items-start gap-1.5 sm:items-end">
+                      <Button variant="outline" className="h-8" onClick={() => setDeciding({ item, decision: 'Storniert' })}>
+                        <Ban />
+                        Stornieren
+                      </Button>
+                      <span className="text-xs text-text-muted">
+                        Genehmigt von {item.decidedBy}{item.decidedAt && `, ${formatDay(item.decidedAt.slice(0, 10))}`}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
           {data.decided.length > 0 && (
             <Panel aria-label="Kürzlich entschieden">
               <h2 className="border-b border-border px-3.5 py-3 text-[15px] font-bold text-text-strong">
@@ -82,7 +113,7 @@ export function RequestsPage() {
               </h2>
               <ul>
                 {data.decided.map((item) => {
-                  const chip = statusChip(item.status)
+                  const chip = statusChip(item.status, item.status === 'Storniert')
                   return (
                     <li key={item.id} className="flex flex-wrap items-start gap-3 border-b border-border px-3.5 py-3 last:border-b-0">
                       <Avatar name={item.employee.name} />
@@ -153,6 +184,7 @@ function DecisionDialog({ item, decision, onClose, onDone }: {
   const [failure, setFailure] = useState('')
   const error = submitted ? decisionError(decision, note) : ''
   const approve = decision === 'Genehmigt'
+  const text = DIALOG[decision]
 
   async function send(event: FormEvent) {
     event.preventDefault()
@@ -161,8 +193,9 @@ function DecisionDialog({ item, decision, onClose, onDone }: {
     setBusy(true)
     setFailure('')
     try {
-      await api.decideVacation(item.id, decision, note.trim())
-      onDone(`Urlaub von ${item.employee.name} (${formatRange(item.start, item.end)}) ${approve ? 'genehmigt' : 'abgelehnt'}.`)
+      if (decision === 'Storniert') await api.cancelVacation(item.id, note.trim())
+      else await api.decideVacation(item.id, decision, note.trim())
+      onDone(`Urlaub von ${item.employee.name} (${formatRange(item.start, item.end)}) ${text.done}.`)
     } catch (failed) {
       setFailure(failed instanceof Error ? failed.message : 'Es ist ein Fehler aufgetreten.')
       setBusy(false)
@@ -176,22 +209,22 @@ function DecisionDialog({ item, decision, onClose, onDone }: {
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(440px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-strong bg-surface-card p-5 shadow-pop outline-none">
           <form onSubmit={send} noValidate className="flex flex-col gap-3.5">
             <Dialog.Title className="text-base font-bold text-text-strong">
-              {approve ? 'Urlaub genehmigen' : 'Urlaub ablehnen'}
+              {text.title}
             </Dialog.Title>
             <Dialog.Description className="text-[13px] text-text-muted">
               {item.employee.name}: {formatRange(item.start, item.end)} ({formatDays(item.days)})
             </Dialog.Description>
             <Field
-              label={approve ? 'Kommentar (optional)' : 'Grund'}
+              label={text.field}
               error={error}
-              hint={approve ? undefined : 'Sieht die Person bei ihrem Antrag.'}
+              hint={approve ? undefined : 'Sieht die Person bei ihrem Antrag und in der Benachrichtigung.'}
             >
               <textarea
                 className={`${field} h-auto min-h-[76px] py-2`}
                 value={note}
                 autoFocus
                 aria-invalid={Boolean(error)}
-                placeholder={approve ? 'z. B. Schönen Urlaub!' : 'z. B. Inventur in dieser Woche'}
+                placeholder={text.placeholder}
                 onChange={(e) => setNote(e.target.value)}
               />
             </Field>
@@ -199,8 +232,8 @@ function DecisionDialog({ item, decision, onClose, onDone }: {
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={onClose}>Abbrechen</Button>
               <Button type="submit" variant={approve ? 'default' : 'destructive'} disabled={busy}>
-                {approve ? <Check /> : <X />}
-                {approve ? 'Genehmigen' : 'Ablehnen'}
+                {approve ? <Check /> : decision === 'Storniert' ? <Ban /> : <X />}
+                {text.label}
               </Button>
             </div>
           </form>

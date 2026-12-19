@@ -22,9 +22,11 @@ export function validateVacation(form: VacationForm): VacationErrors {
   return errors
 }
 
-export function decisionError(decision: 'Genehmigt' | 'Abgelehnt', note: string): string {
-  if (note.length > 500) return 'Der Kommentar darf höchstens 500 Zeichen lang sein.'
-  return decision === 'Abgelehnt' && !note.trim() ? 'Bitte einen Grund für die Ablehnung angeben.' : ''
+/** Ablehnen und Stornieren brauchen einen Grund, Genehmigen nicht. */
+export function decisionError(decision: 'Genehmigt' | 'Abgelehnt' | 'Storniert', note: string): string {
+  if (note.length > 500) return decision === 'Genehmigt' ? 'Der Kommentar darf höchstens 500 Zeichen lang sein.' : 'Der Grund darf höchstens 500 Zeichen lang sein.'
+  if (note.trim() || decision === 'Genehmigt') return ''
+  return decision === 'Abgelehnt' ? 'Bitte einen Grund für die Ablehnung angeben.' : 'Bitte einen Grund für die Stornierung angeben.'
 }
 
 const STATUS: Record<VacationStatus, { label: string; tone: 'ok' | 'pend' | 'sick' | 'off' }> = {
@@ -34,7 +36,9 @@ const STATUS: Record<VacationStatus, { label: string; tone: 'ok' | 'pend' | 'sic
   Storniert: { label: 'Zurückgezogen', tone: 'off' },
 }
 
-export const statusChip = (status: VacationStatus) => STATUS[status]
+/** `cancelled`: genehmigter Urlaub, den Leitung oder Admin storniert hat (sonst hat die Person zurückgezogen). */
+export const statusChip = (status: VacationStatus, cancelled = false) =>
+  status === 'Storniert' && cancelled ? { label: 'Storniert', tone: 'sick' as const } : STATUS[status]
 
 export function halfDayText(request: { start: string; end: string; halfStart: boolean; halfEnd: boolean }): string {
   if (request.start === request.end) return request.halfStart || request.halfEnd ? 'halber Tag' : ''

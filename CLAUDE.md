@@ -23,7 +23,7 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 
 - Der Browser spricht nur mit `/api`; Supabase im Browser nur für die Anmeldung.
 - Kein Repository-Interface vor der Datenbank: Anwendungsfälle rufen die Abfragen aus `api/src/db/` direkt.
-- Jeder schreibende Anwendungsfall hinterlässt einen Eintrag in `bp_audit`.
+- Jeder schreibende Anwendungsfall hinterlässt einen Eintrag in `bp_audit` (Ausnahme: Hinweise als gelesen markieren).
 - Backend-Tests laufen gegen die lokale Test-Datenbank (Port 54329) und leeren sie; der Anmeldedienst ist dort eine Attrappe.
 - Farben, Radien und Schrift (Figtree) kommen als Tokens aus `web/src/index.css`: dunkel ist Standard, hell über
   `data-theme="light"`. Hauptknöpfe (`primary`) sind Markenblau
@@ -106,11 +106,29 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Backend: beantragen in `api/src/usecases/request-vacation.ts`, entscheiden und zurückziehen in
   `api/src/usecases/decide-vacation.ts`, Freigaberegel in `api/src/domain/approval.ts`.
 - Routen: `GET /vacations` (Konto, eigene Anträge, `approver`), `POST /vacations`, `POST /vacations/:id/withdraw`,
-  `GET /requests` → `{ open, decided }`, `POST /vacations/:id/decision` (`decision` Genehmigt/Abgelehnt, `note`).
+  `GET /requests` → `{ open, upcoming, decided }`, `POST /vacations/:id/decision` (`decision` Genehmigt/Abgelehnt, `note`),
+  `POST /vacations/:id/cancel` (`note`).
 - Freigabe: Leitung für ihr Team, Admins für alle, niemand für sich selbst; über Anträge von Admins entscheidet nur ein
   anderer Admin. Ablehnen braucht einen Grund. Zurückziehen kann nur die Person selbst, solange der Antrag offen ist
   (Status `Storniert`, angezeigt als „Zurückgezogen“).
+- Stornieren: Genehmigten Urlaub, der noch nicht begonnen hat, stornieren Leitung oder Admin nach derselben Regel, mit
+  Grund. Status ist ebenfalls `Storniert`; `cancelled` (entschieden von jemand anderem) unterscheidet es vom Zurückziehen.
 - Menü: „Anträge“ sehen Admins und wer ein Team leitet (`navFor(role, lead)`); „Mein Urlaub“ haben alle.
+
+## Benachrichtigungen und Protokoll
+
+- Glocke in der Kopfzeile (`web/src/components/NotificationBell.tsx`), Tabelle `bp_notifications`, Backend
+  `api/src/usecases/notify.ts` und `notifications.ts`, Empfänger und Texte in `api/src/domain/notifications.ts`.
+- Anlässe: neuer Antrag und Zurückziehen an die Teamleitung (fehlt sie, ist sie heute abwesend oder beantragt selbst,
+  an alle Admins; Anträge von Admins an die anderen Admins), Entscheidung an die Person, Stornierung an die Person und
+  die Leitung. Niemand bekommt einen Hinweis zur eigenen Handlung.
+- Hinweise entstehen in derselben Transaktion; die E-Mails gehen danach raus, ein Fehler beim Versand bricht nichts ab.
+  Lokal landen sie in Mailpit (http://localhost:8025, `api/src/mail/mailer.ts`). Jede Mail hat eine HTML- und eine
+  Textfassung; das Logo hängt eingebettet an (`api/src/mail/logo-autohaus-braun.png`, zugeschnitten). Für Produktion ist noch kein
+  Mailversand gewählt: Dort wird nur vermerkt, dass keine Mail rausging.
+- Routen: `GET /notifications` → `{ items, unread }`, `POST /notifications/read` (`ids` oder alle).
+- Protokoll `/verwaltung/protokoll` (`web/src/pages/AuditPage.tsx`) nur für Admins: `GET /audit?before=` blättert in
+  Seiten zu 50. Texte zu den Aktionen in `api/src/domain/audit-log.ts`; neue Aktionen dort eintragen.
 
 ## Umgebung des Backends
 

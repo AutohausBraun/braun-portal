@@ -144,21 +144,24 @@ describe('Anträge zum Entscheiden', () => {
     });
   });
 
-  it('zeigt Admins alles außer den eigenen Anträgen, dazu kürzlich Entschiedenes', async () => {
+  it('zeigt Admins alles außer den eigenen Anträgen, dazu kommenden Urlaub und kürzlich Entschiedenes', async () => {
     const { id } = await ask(lukas);
     await ask(lead, '2027-04-05', '2027-04-06');
     await ask(admin, '2027-05-03', '2027-05-04');
+    const rejected = await ask(mia, '2027-06-07', '2027-06-08');
     await decideVacation(deps, otherAdmin, id, { decision: 'Genehmigt', note: '' });
+    await decideVacation(deps, otherAdmin, rejected.id, { decision: 'Abgelehnt', note: 'Inventur' });
 
-    const { open, decided } = await listRequestsToDecide(deps, admin);
+    const { open, upcoming, decided } = await listRequestsToDecide(deps, admin);
     expect(open.map((item) => item.employee.name)).toEqual(['Thomas Test']);
-    expect(decided).toHaveLength(1);
-    expect(decided[0]).toMatchObject({ id, status: 'Genehmigt', decidedBy: 'Peter Test' });
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0]).toMatchObject({ id, status: 'Genehmigt', decidedBy: 'Peter Test' });
+    expect(decided.map((item) => item.id)).toEqual([rejected.id]);
   });
 
   it('zeigt Mitarbeitenden ohne Leitung nichts', async () => {
     await ask(lukas);
-    expect(await listRequestsToDecide(deps, mia)).toEqual({ open: [], decided: [] });
+    expect(await listRequestsToDecide(deps, mia)).toEqual({ open: [], upcoming: [], decided: [] });
   });
 });
 

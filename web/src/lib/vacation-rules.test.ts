@@ -24,6 +24,8 @@ describe('decisionError', () => {
   it('verlangt beim Ablehnen einen Grund', () => {
     expect(decisionError('Abgelehnt', ' ')).toBe('Bitte einen Grund für die Ablehnung angeben.')
     expect(decisionError('Genehmigt', '')).toBe('')
+    expect(decisionError('Storniert', '')).toBe('Bitte einen Grund für die Stornierung angeben.')
+    expect(decisionError('Storniert', 'x'.repeat(501))).toBe('Der Grund darf höchstens 500 Zeichen lang sein.')
   })
 })
 
@@ -33,6 +35,7 @@ describe('statusChip', () => {
     expect(statusChip('Genehmigt')).toEqual({ label: 'Genehmigt', tone: 'ok' })
     expect(statusChip('Abgelehnt')).toEqual({ label: 'Abgelehnt', tone: 'sick' })
     expect(statusChip('Storniert')).toEqual({ label: 'Zurückgezogen', tone: 'off' })
+    expect(statusChip('Storniert', true)).toEqual({ label: 'Storniert', tone: 'sick' })
   })
 })
 

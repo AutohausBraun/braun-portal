@@ -1,4 +1,4 @@
-import { Calendar, FileText, SquarePlus, Users, type LucideIcon } from 'lucide-react'
+import { Calendar, SquarePlus, Users, type LucideIcon } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/Page'
 
 interface Section {
@@ -31,13 +31,6 @@ export const SECTIONS: Record<string, Section> = {
     icon: Users,
     emptyTitle: 'Noch keine Mitarbeitenden',
     emptyText: 'Angelegte Personen erscheinen hier mit Team, Resturlaub und Status.',
-  },
-  '/verwaltung/protokoll': {
-    title: 'Protokoll',
-    text: 'Wer hat was wann geändert.',
-    icon: FileText,
-    emptyTitle: 'Noch keine Einträge',
-    emptyText: 'Änderungen an Anträgen, Konten und Nutzern werden hier festgehalten.',
   },
 }
 

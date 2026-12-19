@@ -4,7 +4,8 @@ import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 import type { Actor } from '../domain/actor.js';
 import { DomainError, type ErrorKind } from '../domain/errors.js';
-import { decideVacation, listRequestsToDecide, withdrawVacation } from '../usecases/decide-vacation.js';
+import { cancelVacation, decideVacation, listRequestsToDecide, withdrawVacation } from '../usecases/decide-vacation.js';
+import { listAuditLog, listMyNotifications, markNotificationsRead } from '../usecases/notifications.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
@@ -36,6 +37,9 @@ const vacationRequest = z.object({
 
 const vacationId = z.object({ id: z.uuid() });
 const decisionInput = z.object({ decision: z.enum(['Genehmigt', 'Abgelehnt']), note: z.string().default('') });
+const cancelInput = z.object({ note: z.string().default('') });
+const readInput = z.object({ ids: z.array(z.int().positive()).max(100).optional() });
+const auditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
 
 const userInput = z.object({
   firstname: z.string().trim().min(1).max(80),
@@ -121,6 +125,25 @@ export function createApp(deps: HttpDeps) {
       await withdrawVacation(deps, c.get('actor'), c.req.valid('param').id);
       return c.body(null, 204);
     })
+    .post('/vacations/:id/cancel', signedIn, zValidator('param', vacationId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diesen Antrag gibt es nicht.' }, 400);
+    }), zValidator('json', cancelInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => {
+      await cancelVacation(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'));
+      return c.body(null, 204);
+    })
+    // Hinweise im Portal (Glocke) und Änderungsprotokoll (nur Admins).
+    .get('/notifications', signedIn, async (c) => c.json(await listMyNotifications(deps, c.get('actor'))))
+    .post('/notifications/read', signedIn, zValidator('json', readInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => {
+      await markNotificationsRead(deps, c.get('actor'), c.req.valid('json').ids);
+      return c.body(null, 204);
+    })
+    .get('/audit', signedIn, zValidator('query', auditQuery, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => c.json(await listAuditLog(deps, c.get('actor'), c.req.valid('query').before)))
     // Nutzerverwaltung: Die Anwendungsfälle lassen nur Admins durch.
     .get('/users', signedIn, async (c) => c.json(await listUsers(deps, c.get('actor'))))
     .post('/users', signedIn, zValidator('json', userInput, (result, c) => {

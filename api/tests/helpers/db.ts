@@ -24,7 +24,7 @@ export function testPool(): Db {
 
 export async function resetData(db: Db): Promise<void> {
   await db.query(
-    `truncate public.bp_audit, public.bp_absences, public.bp_allowances, public.bp_holidays,
+    `truncate public.bp_notifications, public.bp_audit, public.bp_absences, public.bp_allowances, public.bp_holidays,
        public.bp_calendar_years, public.bp_employees, public.bp_teams, auth.users restart identity cascade`,
   );
 }

@@ -6,6 +6,7 @@ import { yearOf, type IsoDate } from '../domain/dates.js';
 import { DomainError } from '../domain/errors.js';
 import { bookedDates, bookings, sumDays, weigh } from '../domain/vacation-days.js';
 import { audit, type Deps } from './deps.js';
+import { notifyVacation, sendMails } from './notify.js';
 
 export interface VacationRequest {
   employeeId: string;
@@ -24,7 +25,7 @@ export async function requestVacation(deps: Deps, actor: Actor, input: VacationR
   }
   if (input.note.length > 500) throw new DomainError('validation', 'Die Notiz darf höchstens 500 Zeichen lang sein.');
 
-  return transaction(deps.db, async (tx) => {
+  const result = await transaction(deps.db, async (tx) => {
     // Die Sperre auf der Person verhindert, dass zwei gleichzeitige Anträge das Konto überziehen.
     const employee = (
       await tx.query<{ active: boolean; workdays: number[] }>(
@@ -44,7 +45,7 @@ export async function requestVacation(deps: Deps, actor: Actor, input: VacationR
     ).rows[0];
     if (repeated) {
       if (repeated.employeeId !== input.employeeId) throw new DomainError('conflict', 'Diese Anfrage wurde bereits verwendet.');
-      return { id: repeated.id, days: sumDays(weigh(repeated.booked, repeated.halfStart, repeated.halfEnd)) };
+      return { id: repeated.id, days: sumDays(weigh(repeated.booked, repeated.halfStart, repeated.halfEnd)), mails: [] };
     }
 
     const years = [...new Set([yearOf(input.start), yearOf(input.end)])];
@@ -82,6 +83,9 @@ export async function requestVacation(deps: Deps, actor: Actor, input: VacationR
     );
     const id = rows[0]!.id;
     await audit(tx, actor.id, 'vacation.request', id);
-    return { id, days: sumDays(requested) };
+    const mails = await notifyVacation(deps, tx, 'vacation.request', id, actor, input.note);
+    return { id, days: sumDays(requested), mails };
   });
+  await sendMails(deps, result.mails);
+  return { id: result.id, days: result.days };
 }

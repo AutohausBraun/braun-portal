@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/lib/auth'
 import { accessFor } from '@/lib/auth-rules'
 import { adminOnlyPath } from '@/lib/navigation'
 import { supabase } from '@/lib/supabase'
+import { AuditPage } from '@/pages/AuditPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MyVacationPage } from '@/pages/MyVacationPage'
 import { NewPasswordPage } from '@/pages/NewPasswordPage'
@@ -64,6 +65,7 @@ export default function App() {
                 <Route path="/verwaltung/nutzer" element={<UsersPage />} />
                 <Route path="/teams" element={<TeamsPage />} />
                 <Route path="/verwaltung/einstellungen" element={<SettingsPage />} />
+                <Route path="/verwaltung/protokoll" element={<AuditPage />} />
               </Route>
               <Route path="/verwaltung" element={<Navigate to="/verwaltung/nutzer" replace />} />
             </Route>

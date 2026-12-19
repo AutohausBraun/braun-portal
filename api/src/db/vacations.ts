@@ -14,11 +14,14 @@ export interface VacationRow {
   decisionNote: string;
   /** Wer entschieden oder zurückgezogen hat. */
   decidedBy: string | null;
+  /** Storniert von jemand anderem (Leitung oder Admin), nicht von der Person selbst zurückgezogen. */
+  cancelled: boolean;
 }
 
 const COLUMNS = `id, start_date as "start", end_date as "end", status, half_start as "halfStart",
   half_end as "halfEnd", booked_dates::text[] as "bookedDates", note, decision_note as "decisionNote",
-  (select d.firstname || ' ' || d.lastname from public.bp_employees d where d.id = decided_by) as "decidedBy"`;
+  (select d.firstname || ' ' || d.lastname from public.bp_employees d where d.id = decided_by) as "decidedBy",
+  (status = 'Storniert' and decided_by is distinct from employee_id) as cancelled`;
 
 export async function listVacations(db: Queryable, employeeId: string, onlyActive = false): Promise<VacationRow[]> {
   const { rows } = await db.query<VacationRow>(

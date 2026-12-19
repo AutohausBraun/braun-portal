@@ -35,6 +35,8 @@ export interface MyVacation {
     decisionNote: string
     /** Wer entschieden oder zurückgezogen hat. */
     decidedBy: string | null
+    /** Storniert von Leitung oder Admin, nicht selbst zurückgezogen. */
+    cancelled: boolean
     days: number
   }[]
   /** Wer über die Anträge entscheidet: Name der Teamleitung oder „ein Admin“. */
@@ -51,7 +53,7 @@ export interface DecisionItem {
   halfStart: boolean
   halfEnd: boolean
   days: number
-  status: 'Offen' | 'Genehmigt' | 'Abgelehnt'
+  status: 'Offen' | 'Genehmigt' | 'Abgelehnt' | 'Storniert'
   note: string
   decisionNote: string
   decidedBy: string | null
@@ -59,6 +61,34 @@ export interface DecisionItem {
   createdAt: string
   /** Wer aus dem Team im selben Zeitraum schon fehlt. */
   overlaps: string[]
+}
+
+export interface RequestsToDecide {
+  open: DecisionItem[]
+  /** Genehmigt und noch nicht begonnen: lässt sich stornieren. */
+  upcoming: DecisionItem[]
+  /** In den letzten 60 Tagen entschieden oder storniert. */
+  decided: DecisionItem[]
+}
+
+export interface PortalNotification {
+  id: number
+  kind: string
+  title: string
+  body: string
+  /** Seite im Portal, z. B. '/antraege'. */
+  link: string
+  createdAt: string
+  read: boolean
+}
+
+export interface AuditEntry {
+  id: number
+  at: string
+  actor: string
+  action: string
+  label: string
+  subject: string
 }
 
 export interface VacationRequest {
@@ -186,9 +216,15 @@ export const api = {
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
   withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
-  requestsToDecide: () => call<{ open: DecisionItem[]; decided: DecisionItem[] }>('/requests'),
+  requestsToDecide: () => call<RequestsToDecide>('/requests'),
   decideVacation: (id: string, decision: 'Genehmigt' | 'Abgelehnt', note: string) =>
     call<null>(`/vacations/${id}/decision`, { decision, note }),
+  cancelVacation: (id: string, note: string) => call<null>(`/vacations/${id}/cancel`, { note }),
+
+  // Hinweise im Portal (Glocke); ohne ids werden alle gelesen.
+  notifications: () => call<{ items: PortalNotification[]; unread: number }>('/notifications'),
+  markNotificationsRead: (ids?: number[]) => call<null>('/notifications/read', ids ? { ids } : {}),
+  auditLog: (before?: number) => call<{ entries: AuditEntry[]; next: number | null }>(`/audit${before ? `?before=${before}` : ''}`),
 
   // Nutzerverwaltung, nur für Admins. Das Backend prüft Rolle und Regeln selbst.
   users: () => call<{ users: PortalUser[]; teams: Team[] }>('/users'),

@@ -9,6 +9,7 @@ import { listAuditLog, listMyNotifications, markNotificationsRead } from '../use
 import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { cancelReportedAbsence, listReportedAbsences, reportAbsence, updateReportedAbsence } from '../usecases/reported-absences.js';
 import { getMyCalendar } from '../usecases/my-calendar.js';
+import { getOverview, getWeekAbsences } from '../usecases/overview.js';
 import { getTeamCalendar } from '../usecases/team-calendar.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
@@ -54,6 +55,7 @@ const reportPatch = z.object({ start: z.iso.date().optional(), end: z.iso.date()
 const absenceId = z.object({ id: z.uuid() });
 const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 const yearQuery = z.object({ year: z.coerce.number().int() });
+const dayQuery = z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 
 const auditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
 
@@ -169,6 +171,12 @@ export function createApp(deps: HttpDeps) {
     .get('/team-calendar', signedIn, zValidator('query', calendarQuery, (result, c) => {
       if (!result.success) return c.json({ error: 'Bitte einen Monat als JJJJ-MM angeben.' }, 400);
     }), async (c) => c.json(await getTeamCalendar(deps, c.get('actor'), c.req.valid('query').month)))
+    // Übersicht (Startseite) für alle Angemeldeten.
+    .get('/overview', signedIn, async (c) => c.json(await getOverview(deps, c.get('actor'))))
+    // Abwesenheiten einer anderen Woche für die Übersicht (blättern).
+    .get('/week', signedIn, zValidator('query', dayQuery, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte einen Tag als JJJJ-MM-TT angeben.' }, 400);
+    }), async (c) => c.json(await getWeekAbsences(deps, c.get('actor'), c.req.valid('query').day)))
     // Mein Kalender: eigene Abwesenheiten eines Jahres.
     .get('/my-calendar', signedIn, zValidator('query', yearQuery, (result, c) => {
       if (!result.success) return c.json({ error: 'Bitte ein Jahr angeben.' }, 400);

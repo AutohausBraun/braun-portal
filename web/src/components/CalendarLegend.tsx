@@ -9,12 +9,18 @@ export function barClass(entry: Pick<CalendarEntry, 'type' | 'pending'>): string
   return 'bg-text-faint/60'
 }
 
-/** Legende über den Kalendern; `absent` nur, wo man Kollegen sieht. */
-export function CalendarLegend({ absent = true }: { absent?: boolean }) {
+/**
+ * Legende über den Kalendern; `absent` nur, wo man Kollegen sieht, `requested` nur, wo offene Anträge erscheinen.
+ */
+export function CalendarLegend({ absent = true, requested = true, className = 'mb-3' }: {
+  absent?: boolean
+  requested?: boolean
+  className?: string
+}) {
   return (
-    <ul aria-label="Legende" className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-muted">
+    <ul aria-label="Legende" className={`flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-muted ${className}`}>
       <Item className="bg-abs-vacation">Urlaub</Item>
-      <Item className="border-2 border-dashed border-abs-requested bg-abs-requested/20">Beantragt</Item>
+      {requested && <Item className="border-2 border-dashed border-abs-requested bg-abs-requested/20">Beantragt</Item>}
       <Item className="bg-abs-sick">Krank</Item>
       <Item className="bg-abs-training">Schulung</Item>
       {absent && <Item className="bg-text-faint/60">Abwesend</Item>}

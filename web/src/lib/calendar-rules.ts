@@ -120,3 +120,24 @@ export function selectionWorkdays(selection: DaySelection, workdays: number[], h
 export function selectionClash(selection: DaySelection, entries: CalendarEntry[]): CalendarEntry | null {
   return entries.find((entry) => entry.start <= selection.end && entry.end >= selection.start) ?? null
 }
+
+/** Nur Personen, die im geladenen Zeitraum einen sichtbaren Eintrag haben (Umschalter „Nur Abwesende“). */
+export function onlyAbsent<T extends { id: string }>(people: T[], entries: CalendarEntry[]): T[] {
+  const absent = new Set(entries.map((entry) => entry.employeeId))
+  return people.filter((person) => absent.has(person.id))
+}
+
+/** Arbeitstage kurz: [1,2,3,4] → 'Mo–Do'; Lücken trennen ('Mo, Mi, Fr'), zwei Nachbarn bleiben einzeln. */
+export function workdayText(workdays: number[]): string {
+  const days = [...new Set(workdays)].sort((a, b) => a - b)
+  if (days.length === 0) return 'keine'
+  const parts: string[] = []
+  for (let index = 0; index < days.length; ) {
+    let end = index
+    while (days[end + 1] === days[end]! + 1) end += 1
+    const names = days.slice(index, end + 1).map((day) => SHORT[day - 1]!)
+    parts.push(names.length >= 3 ? `${names[0]}–${names.at(-1)}` : names.join(', '))
+    index = end + 1
+  }
+  return parts.join(', ')
+}

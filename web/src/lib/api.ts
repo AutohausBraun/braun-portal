@@ -115,6 +115,27 @@ export interface TeamCalendar {
   entries: CalendarEntry[]
 }
 
+/** Abwesenheiten einer Woche (Mo–So) für die Übersicht. */
+export interface WeekAbsences {
+  week: { start: string; end: string }
+  holidays: Holiday[]
+  people: { id: string; name: string; team: string; workdays: number[] }[]
+  /** Ohne offene Anträge; Krankheit sehen Kollegen als `absent`. */
+  entries: CalendarEntry[]
+}
+
+/** Übersicht (Startseite): wer diese Woche fehlt, was zu erledigen ist, eigener Resturlaub. */
+export interface Overview extends WeekAbsences {
+  today: string
+  /** `null`, wer nicht über Anträge entscheidet. */
+  toDecide: number | null
+  myOpen: number
+  /** Nur für Admins. */
+  yearToConfirm: number | null
+  balance: Balance | null
+  next: CalendarEntry | null
+}
+
 /** Mein Kalender: eigene Abwesenheiten eines Jahres mit Summen in Arbeitstagen. */
 export interface MyCalendar {
   year: number
@@ -125,6 +146,8 @@ export interface MyCalendar {
   holidays: Holiday[]
   entries: CalendarEntry[]
   totals: { vacation: number; requested: number; sick: number; training: number }
+  /** Urlaubskonto des Jahres; null, wenn kein Anspruch hinterlegt ist (oder das Jahr nicht laufend/folgend ist). */
+  balance: Balance | null
 }
 
 export interface VacationRequest {
@@ -281,6 +304,8 @@ export const api = {
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
   withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
+  overview: () => call<Overview>('/overview'),
+  week: (day: string) => call<WeekAbsences>(`/week?day=${day}`),
   myCalendar: (year: number) => call<MyCalendar>(`/my-calendar?year=${year}`),
   teamCalendar: (month: string) => call<TeamCalendar>(`/team-calendar?month=${month}`),
   reportedAbsences: () => call<ReportedAbsences>('/absences'),

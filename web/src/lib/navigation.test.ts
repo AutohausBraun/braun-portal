@@ -70,26 +70,25 @@ describe('adminOnlyPath', () => {
 })
 
 describe('breadcrumbFor', () => {
+  it('endet auf der ersten Seite einer Gruppe bei der Gruppe, ohne den Seitennamen zu wiederholen', () => {
+    expect(breadcrumbFor('admin', '/kalender')).toEqual({ page: 'Abwesenheiten', title: 'Kalender', trail: [{ label: 'Übersicht', to: '/' }] })
+    expect(breadcrumbFor('mitarbeiter', '/kalender')).toEqual({ page: 'Teamkalender', title: 'Teamkalender', trail: [{ label: 'Übersicht', to: '/' }] })
+  })
+
   it('führt von der Seite über die Gruppe zur Übersicht zurück', () => {
     expect(breadcrumbFor('admin', '/verwaltung/protokoll')).toEqual({
       page: 'Protokoll',
+      title: 'Protokoll',
       trail: [{ label: 'Übersicht', to: '/' }, { label: 'Verwaltung', to: '/verwaltung/nutzer' }],
     })
   })
 
-  it('verlinkt die Gruppe nicht, wenn man schon auf ihrer ersten Seite ist', () => {
-    expect(breadcrumbFor('admin', '/verwaltung/nutzer').trail).toEqual([
-      { label: 'Übersicht', to: '/' },
-      { label: 'Verwaltung', to: null },
-    ])
-  })
-
   it('braucht für Seiten ohne Gruppe nur den Weg zur Übersicht', () => {
-    expect(breadcrumbFor('mitarbeiter', '/urlaub')).toEqual({ page: 'Mein Urlaub', trail: [{ label: 'Übersicht', to: '/' }] })
-    expect(breadcrumbFor('mitarbeiter', '/')).toEqual({ page: 'Übersicht', trail: [] })
+    expect(breadcrumbFor('mitarbeiter', '/urlaub')).toEqual({ page: 'Mein Urlaub', title: 'Mein Urlaub', trail: [{ label: 'Übersicht', to: '/' }] })
+    expect(breadcrumbFor('mitarbeiter', '/')).toEqual({ page: 'Übersicht', title: 'Übersicht', trail: [] })
   })
 
   it('fällt bei unbekannter Adresse auf die Übersicht zurück', () => {
-    expect(breadcrumbFor('admin', '/gibt-es-nicht')).toEqual({ page: 'Übersicht', trail: [] })
+    expect(breadcrumbFor('admin', '/gibt-es-nicht')).toEqual({ page: 'Übersicht', title: 'Übersicht', trail: [] })
   })
 })

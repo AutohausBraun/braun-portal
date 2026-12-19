@@ -94,19 +94,22 @@ export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', mitarbeiter: '
 
 export interface Crumb {
   label: string
-  /** Ziel beim Klick; null, wenn man schon dort ist. */
-  to: string | null
+  to: string
 }
 
-/** Breadcrumb zur aktuellen Seite: der Weg zurück (Übersicht, Gruppe) und die Seite selbst. */
-export function breadcrumbFor(role: Role, path: string, lead = false): { page: string; trail: Crumb[] } {
+/**
+ * Breadcrumb zur aktuellen Seite: der Weg zurück (Übersicht, Gruppe) und die Seite selbst. Auf der ersten Seite einer
+ * Gruppe endet sie bei der Gruppe („Übersicht / Abwesenheiten“). `title` ist immer der Name der Seite (Kopfzeile am Handy).
+ */
+export function breadcrumbFor(role: Role, path: string, lead = false): { page: string; title: string; trail: Crumb[] } {
   for (const group of navFor(role, lead)) {
     const item = group.items.find((candidate) => candidate.to === path)
     if (!item || item === home) continue
     const trail: Crumb[] = [{ label: home.label, to: home.to }]
     const first = group.items[0]!
-    if (group.title) trail.push({ label: group.title, to: first.to === path ? null : first.to })
-    return { page: item.label, trail }
+    if (group.title && first.to === path) return { page: group.title, title: item.label, trail }
+    if (group.title) trail.push({ label: group.title, to: first.to })
+    return { page: item.label, title: item.label, trail }
   }
-  return { page: home.label, trail: [] }
+  return { page: home.label, title: home.label, trail: [] }
 }

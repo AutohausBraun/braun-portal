@@ -132,6 +132,15 @@ describe('API', () => {
     expect((await myCalendar.json()).year).toBe(2027);
     expect((await app.request('/api/my-calendar?year=abc', { headers: asLukas })).status).toBe(400);
     expect((await app.request('/api/my-calendar?year=2027')).status).toBe(401);
+
+    const overview = await app.request('/api/overview', { headers: asLukas });
+    expect(overview.status).toBe(200);
+    expect((await overview.json()).week.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((await app.request('/api/overview')).status).toBe(401);
+    const otherWeek = await app.request('/api/week?day=2027-03-17', { headers: asLukas });
+    expect(otherWeek.status).toBe(200);
+    expect((await otherWeek.json()).week).toEqual({ start: '2027-03-15', end: '2027-03-21' });
+    expect((await app.request('/api/week?day=abc', { headers: asLukas })).status).toBe(400);
   });
 
   it('trägt Krankmeldungen über die API ein, ändert und storniert sie', async () => {

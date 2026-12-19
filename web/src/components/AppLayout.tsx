@@ -109,7 +109,7 @@ export function AppLayout() {
         {/* Kopfzeile am Handy */}
         <header className="flex items-center gap-3 px-4 pt-4 md:hidden">
           <Logo className="h-7" />
-          <span className="flex-1 truncate text-lg font-bold text-text-strong">{crumb.page}</span>
+          <span className="flex-1 truncate text-lg font-bold text-text-strong">{crumb.title}</span>
           <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Benutzermenü" className="rounded-full">
@@ -135,13 +135,9 @@ export function AppLayout() {
               <ol className="flex items-center gap-2.5 text-[15px] text-text-muted">
                 {crumb.trail.map((step) => (
                   <li key={step.label} className="flex items-center gap-2.5">
-                    {step.to ? (
-                      <Link to={step.to} className="rounded-md hover:text-text-strong hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
-                        {step.label}
-                      </Link>
-                    ) : (
-                      <span>{step.label}</span>
-                    )}
+                    <Link to={step.to} className="rounded-md hover:text-text-strong hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+                      {step.label}
+                    </Link>
                     <span aria-hidden>/</span>
                   </li>
                 ))}

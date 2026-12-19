@@ -62,3 +62,9 @@ export async function countVacationsInYear(db: Queryable, year: number): Promise
   );
   return rows[0]?.count ?? 0;
 }
+
+/** Bestätigte Jahre unter den genannten. */
+export async function confirmedYears(db: Queryable, years: number[]): Promise<number[]> {
+  const { rows } = await db.query<{ year: number }>('select year from public.bp_calendar_years where year = any($1)', [years]);
+  return rows.map((row) => row.year);
+}

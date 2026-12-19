@@ -64,7 +64,7 @@ export function MyCalendarPage() {
 
   return (
     <>
-      <PageHeader title="Mein Kalender" text="Dein Urlaub, deine Krankmeldungen und Schulungen übers Jahr.">
+      <PageHeader title="Mein Kalender" >
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" aria-label="Vorheriges Jahr" onClick={() => goTo(year - 1)}>
             <ChevronLeft />
@@ -89,7 +89,8 @@ export function MyCalendarPage() {
         <Panel className="px-6 py-14 text-center text-[13px] text-text-muted">Kalender wird geladen …</Panel>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Available data={current} />
             <Total label="Urlaub genehmigt" days={current.totals.vacation} className="bg-abs-vacation" />
             <Total label="Urlaub beantragt" days={current.totals.requested} className="border-2 border-dashed border-abs-requested bg-abs-requested/20" />
             <Total label="Krank" days={current.totals.sick} className="bg-abs-sick" />
@@ -104,9 +105,6 @@ export function MyCalendarPage() {
 
           <div>
             <CalendarLegend absent={false} />
-            <p className="mb-3 text-[13px] text-text-muted">
-              Urlaub beantragen: ersten und letzten Tag antippen, dann unten „Urlaub beantragen“.
-            </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`).map((month) => (
                 <Panel key={month} aria-label={monthName.format(new Date(`${month}-01T00:00:00Z`))} className="p-3">
@@ -219,6 +217,30 @@ function SelectionBar({ selection, data, holidays, onClear, onAsk }: {
         </div>
       </Panel>
     </div>
+  )
+}
+
+/** Wie viele Urlaubstage im Jahr noch verplant werden können (offene Anträge sind schon abgezogen). */
+function Available({ data }: { data: MyCalendar }) {
+  const balance = data.balance
+  return (
+    <Panel className="col-span-2 flex flex-col gap-1 border-primary/60 bg-primary/10 p-4 lg:col-span-1">
+      <dt className="flex items-center gap-1.5 text-[12.5px] font-semibold text-text-muted">
+        <Sun aria-hidden className="size-3.5" strokeWidth={2} />
+        Noch verfügbar
+      </dt>
+      {balance ? (
+        <>
+          <dd className="text-[22px] leading-tight font-bold text-text-strong tabular-nums">{formatDays(balance.remaining)}</dd>
+          <dd className="text-xs text-text-muted">
+            von {formatDays(balance.entitlement + balance.carry)}
+            {balance.carry > 0 ? ` (davon ${formatDays(balance.carry)} Übertrag)` : ''}
+          </dd>
+        </>
+      ) : (
+        <dd className="text-[13px] text-text-muted">Kein Urlaubsanspruch für {data.year} hinterlegt.</dd>
+      )}
+    </Panel>
   )
 }
 

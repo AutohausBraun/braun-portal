@@ -29,7 +29,8 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   `data-theme="light"`. Hauptknöpfe (`primary`) sind Markenblau
   (hell `#001e50`, dunkel `#1d4f9f`), sonst Farbe nur für Status.
 - Das Menü je Rolle steht in `web/src/lib/navigation.ts`; Seitenleiste, Handy-Leiste, Breadcrumb und Zugriff lesen von dort.
-  Die Breadcrumb verlinkt zurück zur Übersicht und zur ersten Seite der Gruppe.
+  Die Breadcrumb verlinkt zurück zur Übersicht und zur ersten Seite der Gruppe; auf der ersten Seite einer Gruppe endet
+  sie bei der Gruppe („Übersicht / Abwesenheiten“ beim Kalender), ohne den Seitennamen zu wiederholen.
 - Seitenpanels rechts (Anlegen, Bearbeiten) bauen auf `web/src/components/SidePanel.tsx` auf: am linken Rand breiter
   ziehbar, die Breite merkt sich der Browser.
 - Keine Beispieldaten in der Oberfläche: Bereiche ohne Backend zeigen einen Leerzustand (`web/src/pages/SectionPage.tsx`).
@@ -118,7 +119,9 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 ## Teamkalender
 
 - Seite `/kalender` (`web/src/pages/TeamCalendarPage.tsx`, Hilfen in `web/src/lib/calendar-rules.ts`): ein Monat, Personen
-  in Zeilen nach Team, Monat und Team stehen in der Adresse (`?monat=2027-03&team=…`). Backend
+  in Zeilen nach Team, Monat, Team und Umschalter stehen in der Adresse (`?monat=2027-03&team=…&nur=abwesend`). „Nur
+  Abwesende“ zeigt nur Personen mit einem sichtbaren Eintrag im Monat (`onlyAbsent`); die Teamzeile nennt weiter die
+  ganze Teamgröße. Backend
   `api/src/usecases/team-calendar.ts`, Sichtbarkeit in `api/src/domain/calendar.ts`.
 - Route: `GET /team-calendar?month=JJJJ-MM` → `{ today, holidays, teams, people (mit Arbeitstagen), entries }`.
 - Sichtbarkeit: Alle sehen genehmigten Urlaub und Krankheit aller aktiven Personen. Krankheit sehen Kollegen nur als
@@ -128,20 +131,37 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   sehen sie als Schulung. Eingetragen wird sie auf der Seite Schulungen.
 - Freie Tage (Wochenende, Feiertag, kein Arbeitstag der Person) sind grau; Abwesenheiten darauf blass.
 - Ein Eintrag zeigt seine Details (Art, Zeitraum, halbe Tage, beantragt) beim Darüberfahren mit der Maus und beim
-  Antippen. Die Legende steht über dem Kalender.
+  Antippen. Die Legende steht direkt unter dem Seitentitel (kein Untertitel). Das Team wählt man über eine eigene
+  Liste mit Personenzahl (`TeamPicker` in der Seite).
+- Ein Klick auf den Namen öffnet das Profil (`web/src/components/PersonProfilePanel.tsx`): Team, Arbeitstage
+  (`workdayText`) und die im Monat sichtbaren Abwesenheiten, aus den schon geladenen Daten; Admins kommen von dort in
+  die Nutzerverwaltung.
 - Für viele Personen gebaut (geprüft mit rund 80): eigener Scrollbereich, Kopfzeile, Namen und die Zeile des
   aktuellen Teams bleiben stehen; die Teamzeile zählt je Arbeitstag, wer fehlt (ohne offene Anträge).
+
+## Übersicht
+
+- Startseite `/` (`web/src/pages/StartPage.tsx`, Regeln `web/src/lib/overview-rules.ts`), Backend
+  `api/src/usecases/overview.ts`, Regeln `api/src/domain/overview.ts`. Routen `GET /overview` und `GET /week?day=JJJJ-MM-TT`
+  (Abwesenheiten einer anderen Woche).
+- Zu erledigen: Anträge zum Entscheiden (Leitung, Admins), Kalenderjahr bestätigen (nur Admins; das laufende Jahr,
+  ab Oktober das kommende), eigene offene Anträge. Darunter „Heute abwesend“ (nur wer heute arbeiten würde), Resturlaub
+  und nächste eigene Abwesenheit, und die Woche Mo–Fr (kompakt, immer 5 Zeilen: weniger Personen füllen leer auf, mehr stehen hinter „weitere anzeigen“, damit die Box beim Blättern gleich hoch bleibt). Die Woche
+  blättert wie Outlook (Heute, zurück, vor, „14. Dez. – 18. Dez. 2026“); „+ Urlaub“ öffnet das Antragspanel, in einer
+  künftigen Woche mit Montag bis Freitag vorbefüllt. Offene Anträge anderer erscheinen nicht; Krankheit sehen
+  Kollegen als abwesend (dieselbe Sichtbarkeit wie im Teamkalender).
 
 ## Mein Kalender
 
 - Seite `/mein-kalender` für alle (`web/src/pages/MyCalendarPage.tsx`): zwölf Monatsblätter eines Jahres (`?jahr=2027`),
-  oben die Summen in Arbeitstagen (Urlaub genehmigt, beantragt, krank, Schulung). Details beim Darüberfahren oder
+  oben die Kachel „Noch verfügbar“ (Resturlaub des Jahres aus `balance`, offene Anträge schon abgezogen) und die Summen in Arbeitstagen (Urlaub genehmigt, beantragt, krank, Schulung). Details beim Darüberfahren oder
   Antippen wie im Teamkalender; Farben und Legende teilen sich beide über `web/src/components/CalendarLegend.tsx`.
 - Urlaub beantragen direkt im Kalender: ersten und letzten Tag antippen (Regeln `pickDay`, `selectionWorkdays`,
   `selectionClash` in `web/src/lib/calendar-rules.ts`), unten erscheint eine Leiste mit Zeitraum und Arbeitstagen;
   „Urlaub beantragen“ öffnet `VacationPanel` mit dem Zeitraum vorbefüllt. Überschneidet die Auswahl einen Eintrag, ist
   der Knopf gesperrt. Esc hebt die Auswahl auf.
-- Route: `GET /my-calendar?year=JJJJ` → `{ year, today, confirmed, workdays, holidays, entries, totals }`. Backend
+- Route: `GET /my-calendar?year=JJJJ` → `{ year, today, confirmed, workdays, holidays, entries, totals, balance }`
+  (`balance` nur für das laufende und das folgende Jahr, sonst `null`). Backend
   `api/src/usecases/my-calendar.ts`, Summen in `yearTotals` (`api/src/domain/calendar.ts`): nur Arbeitstage der Person,
   ohne Feiertage, halbe Tage halb, Einträge über den Jahreswechsel nur mit dem Teil im Jahr.
 

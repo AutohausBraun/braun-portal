@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { absentCount, cellFor, entryDetails, monthDays, monthWeeks, pickDay, selectionClash, selectionWorkdays, monthOf, monthTitle, shiftMonth, type CalendarEntry } from './calendar-rules'
+import { absentCount, cellFor, entryDetails, monthDays, monthWeeks, onlyAbsent, pickDay, selectionClash, selectionWorkdays, monthOf, monthTitle, shiftMonth, workdayText, type CalendarEntry } from './calendar-rules'
 
 describe('Monate', () => {
   it('blättert über Jahresgrenzen', () => {
@@ -123,5 +123,27 @@ describe('Tage auswählen', () => {
     ]
     expect(selectionClash({ start: '2027-03-10', end: '2027-03-12', open: false }, entries)).toBeNull()
     expect(selectionClash({ start: '2027-03-12', end: '2027-03-15', open: false }, entries)?.id).toBe('a')
+  })
+})
+
+describe('onlyAbsent', () => {
+  it('behält nur Personen mit einem Eintrag im Monat, in ihrer Reihenfolge', () => {
+    const people = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    const entries = [
+      { employeeId: 'c', type: 'vacation', start: '2027-03-01', end: '2027-03-02' },
+      { employeeId: 'a', type: 'sick', start: '2027-03-10', end: '2027-03-10' },
+    ] as CalendarEntry[]
+    expect(onlyAbsent(people, entries).map((person) => person.id)).toEqual(['a', 'c'])
+    expect(onlyAbsent(people, [])).toEqual([])
+  })
+})
+
+describe('workdayText', () => {
+  it('fasst Arbeitstage zusammen', () => {
+    expect(workdayText([1, 2, 3, 4, 5])).toBe('Mo–Fr')
+    expect(workdayText([1, 2, 3, 4])).toBe('Mo–Do')
+    expect(workdayText([1, 3, 5])).toBe('Mo, Mi, Fr')
+    expect(workdayText([1, 2, 4, 5, 6])).toBe('Mo, Di, Do–Sa')
+    expect(workdayText([])).toBe('keine')
   })
 })

@@ -3,7 +3,7 @@ import type { Actor } from '../../src/domain/actor.js';
 import type { Deps } from '../../src/usecases/deps.js';
 import { getMyCalendar } from '../../src/usecases/my-calendar.js';
 import { resolveActor } from '../../src/usecases/resolve-actor.js';
-import { confirmYear, createEmployee, createTeam, resetData, testPool } from '../helpers/db.js';
+import { confirmYear, createEmployee, createTeam, resetData, setAllowance, testPool } from '../helpers/db.js';
 
 const db = testPool();
 const deps: Deps = { db, today: () => '2027-03-10' };
@@ -44,6 +44,18 @@ describe('Mein Kalender', () => {
       ['sick', '2027-02-01', false], ['vacation', '2027-03-08', false], ['vacation', '2027-05-03', true],
     ]);
     expect(calendar.totals).toEqual({ vacation: 4, requested: 2, sick: 2, training: 0 });
+  });
+
+  it('liefert den noch verfügbaren Urlaub des Jahres, sonst null', async () => {
+    await setAllowance(db, lukas.id, 2027, 30);
+    await db.query(
+      `insert into bp_absences(employee_id, kind, status, start_date, end_date, booked_dates, request_key)
+       values ($1, 'vacation', 'Genehmigt', '2027-03-08', '2027-03-09', array['2027-03-08','2027-03-09']::date[], gen_random_uuid()),
+              ($1, 'vacation', 'Offen', '2027-05-03', '2027-05-03', array['2027-05-03']::date[], gen_random_uuid())`,
+      [lukas.id],
+    );
+    expect((await getMyCalendar(deps, lukas, 2027)).balance).toMatchObject({ year: 2027, entitlement: 30, approved: 2, pending: 1, remaining: 27 });
+    expect((await getMyCalendar(deps, lukas, 2028)).balance).toBeNull();
   });
 
   it('meldet, wenn das Jahr noch nicht bestätigt ist', async () => {

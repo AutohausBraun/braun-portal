@@ -1,15 +1,14 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Network } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { barClass, CalendarLegend } from '@/components/CalendarLegend'
 import { PageHeader, Panel } from '@/components/Page'
+import { PersonProfilePanel } from '@/components/PersonProfilePanel'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, type CalendarEntry, type TeamCalendar } from '@/lib/api'
-import { absentCount, cellFor, entryDetails, monthDays, monthOf, monthTitle, shiftMonth } from '@/lib/calendar-rules'
-
-const field =
-  'h-9 rounded-lg border border-border-strong bg-surface-sunken px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30'
+import { useAuth } from '@/lib/auth'
+import { absentCount, cellFor, entryDetails, monthDays, monthOf, monthTitle, onlyAbsent, shiftMonth } from '@/lib/calendar-rules'
 
 // Linie unter der stehenden Kopfzeile; ein Rahmen würde beim Scrollen mit border-collapse verschwinden.
 // Feste Höhe, weil die Teamzeilen genau darunter stehen bleiben (top-[54px]).
@@ -25,10 +24,13 @@ export function TeamCalendarPage() {
   const [params, setParams] = useSearchParams()
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get('monat') ?? '') ? params.get('monat')! : monthOf(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }))
   const teamFilter = params.get('team') ?? ''
+  const absentOnly = params.get('nur') === 'abwesend'
   const [data, setData] = useState<TeamCalendar | null>(null)
   const [error, setError] = useState('')
   // Geöffneter Eintrag ('Person|Tag'): mit der Maus beim Darüberfahren, am Handy beim Antippen.
   const [openCell, setOpenCell] = useState<string | null>(null)
+  const [profileId, setProfileId] = useState<string | null>(null)
+  const { role } = useAuth()
 
   const load = useCallback(async () => {
     setError('')
@@ -65,11 +67,17 @@ export function TeamCalendarPage() {
   const days = useMemo(() => monthDays(month), [month])
   const current = data?.month === month ? data : null
   const holidays = useMemo(() => new Map(current?.holidays.map((holiday) => [holiday.day, holiday.name])), [current])
-  const teams = (current?.teams ?? []).filter((team) => !teamFilter || team.id === teamFilter)
+  const visible = current ? (absentOnly ? onlyAbsent(current.people, current.entries) : current.people) : []
+  const teams = (current?.teams ?? [])
+    .filter((team) => !teamFilter || team.id === teamFilter)
+    .filter((team) => !absentOnly || visible.some((person) => person.teamId === team.id))
 
   return (
     <>
-      <PageHeader title="Teamkalender" text="Wer wann da ist, für den ganzen Betrieb. Krankheit siehst du bei Kolleginnen und Kollegen nur als „abwesend“." />
+      <div className="flex flex-col gap-2.5">
+        <PageHeader title="Teamkalender" />
+        <CalendarLegend className="" />
+      </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
@@ -82,16 +90,32 @@ export function TeamCalendarPage() {
         </div>
         <h2 className="min-w-[150px] text-[17px] font-bold text-text-strong" aria-live="polite">{monthTitle(month)}</h2>
         <Button variant="outline" className="h-9" onClick={() => update({ monat: '' })}>Heute</Button>
-        <label className="ml-auto flex items-center gap-2 text-[13px] text-text-muted">
-          Team
-          <select className={field} value={teamFilter} onChange={(event) => update({ team: event.target.value })}>
-            <option value="">Alle Teams</option>
-            {data?.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-          </select>
-        </label>
+        <div role="group" aria-label="Personen" className="ml-auto flex rounded-lg border border-border-strong bg-surface-sunken p-0.5">
+          {[
+            { value: '', label: 'Alle' },
+            { value: 'abwesend', label: 'Nur Abwesende' },
+          ].map((option) => {
+            const active = (option.value === 'abwesend') === absentOnly
+            return (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => update({ nur: option.value })}
+                className={`h-8 rounded-md px-3 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${active ? 'bg-surface-card text-text-strong shadow-sm' : 'text-text-muted hover:text-text-strong'}`}
+              >
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+        <TeamPicker
+          teams={(data?.teams ?? []).map((team) => ({ ...team, size: data!.people.filter((person) => person.teamId === team.id).length }))}
+          total={data?.people.length ?? 0}
+          value={teamFilter}
+          onChange={(team) => update({ team })}
+        />
       </div>
-
-      <CalendarLegend />
 
       {error ? (
         <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
@@ -137,20 +161,22 @@ export function TeamCalendarPage() {
                 </tr>
               </thead>
               {teams.map((team) => {
-                  const people = current.people.filter((person) => person.teamId === team.id)
+                  const people = visible.filter((person) => person.teamId === team.id)
+                  // Teamgröße immer vollständig, auch wenn nur Abwesende zu sehen sind.
+                  const size = current.people.filter((person) => person.teamId === team.id).length
                   return (
                     // Ein tbody je Team: die Teamzeile bleibt unter der Kopfzeile stehen, bis das nächste Team sie ablöst.
                     <tbody key={team.id}>
                       <tr>
                         <th scope="rowgroup" className="sticky top-[54px] left-0 z-20 bg-surface-sunken px-3.5 py-1 text-left text-xs font-semibold whitespace-nowrap text-text-muted">
-                          {team.name} <span className="font-normal text-text-faint">· {people.length}</span>
+                          {team.name} <span className="font-normal text-text-faint">· {size}</span>
                         </th>
                         {days.map((day) => {
                           const count = absentCount(current.entries, people, day, holidays.has(day.day))
                           return (
                             <td
                               key={day.day}
-                              title={count ? `${count} von ${people.length} abwesend` : undefined}
+                              title={count ? `${count} von ${size} abwesend` : undefined}
                               className="sticky top-[54px] z-10 bg-surface-sunken p-0 text-center text-[11px] font-semibold tabular-nums text-text-muted"
                             >
                               {count > 0 && count}
@@ -160,8 +186,15 @@ export function TeamCalendarPage() {
                       </tr>
                       {people.map((person) => (
                         <tr key={person.id} className="border-b border-border last:border-b-0">
-                          <th scope="row" className="sticky left-0 z-10 bg-surface-card px-3.5 py-1 text-left font-medium whitespace-nowrap text-text-strong">
-                            {person.name}
+                          <th scope="row" className="sticky left-0 z-10 bg-surface-card p-0 text-left font-medium whitespace-nowrap text-text-strong">
+                            <button
+                              type="button"
+                              title="Profil öffnen"
+                              onClick={() => setProfileId(person.id)}
+                              className="block h-8 w-full px-3.5 text-left hover:bg-surface-hover hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            >
+                              {person.name}
+                            </button>
                           </th>
                           {days.map((day) => {
                             const free = day.weekday >= 6 || holidays.has(day.day) || !person.workdays.includes(day.weekday)
@@ -188,11 +221,74 @@ export function TeamCalendarPage() {
                 })}
             </table>
           </div>
-          {teams.length === 0 && <p className="px-6 py-10 text-center text-[13px] text-text-muted">In diesem Team ist niemand aktiv.</p>}
+          {teams.length === 0 && (
+            <p className="px-6 py-10 text-center text-[13px] text-text-muted">
+              {absentOnly ? 'In diesem Monat fehlt niemand.' : 'In diesem Team ist niemand aktiv.'}
+            </p>
+          )}
         </Panel>
       )}
 
+      {current && profileId && (() => {
+        const person = current.people.find((candidate) => candidate.id === profileId)
+        if (!person) return null
+        return (
+          <PersonProfilePanel
+            person={person}
+            team={current.teams.find((team) => team.id === person.teamId)?.name ?? ''}
+            period={monthTitle(month)}
+            entries={current.entries.filter((entry) => entry.employeeId === person.id)}
+            admin={role === 'admin'}
+            onClose={() => setProfileId(null)}
+          />
+        )
+      })()}
     </>
+  )
+}
+
+/** Teamauswahl als Liste mit Personenzahl; ersetzt das Dropdown des Browsers. */
+function TeamPicker({ teams, total, value, onChange }: {
+  teams: { id: string; name: string; size: number }[]
+  total: number
+  value: string
+  onChange: (id: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const options = [{ id: '', name: 'Alle Teams', size: total }, ...teams]
+  const selected = options.find((option) => option.id === value) ?? options[0]!
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={`Team: ${selected.name}`}
+        className="flex h-9 min-w-[180px] items-center gap-2 rounded-lg border border-border-strong bg-surface-sunken px-3 text-left text-sm font-medium text-text-strong outline-none hover:bg-surface-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+      >
+        <Network className="size-4 shrink-0 text-text-muted" strokeWidth={1.8} />
+        <span className="flex-1 truncate">{selected.name}</span>
+        <ChevronDown className={`size-4 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-60 gap-0 p-1">
+        <ul aria-label="Teams" className="max-h-80 overflow-auto">
+          {options.map((option) => (
+            <li key={option.id} className={option.id === '' ? 'mb-1 border-b border-border pb-1' : ''}>
+              <button
+                type="button"
+                aria-pressed={option.id === value}
+                onClick={() => {
+                  onChange(option.id)
+                  setOpen(false)
+                }}
+                className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm outline-none hover:bg-border focus-visible:bg-border ${option.id === value ? 'font-semibold text-text-strong' : 'text-text-secondary'}`}
+              >
+                <span className="flex-1 truncate">{option.name}</span>
+                <span className="text-xs text-text-faint tabular-nums">{option.size}</span>
+                <Check className={`size-4 text-primary ${option.id === value ? '' : 'invisible'}`} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   )
 }
 

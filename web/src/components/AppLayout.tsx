@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import logoUrl from '@/assets/brand/logo-autohaus-braun.png'
 import { Avatar } from '@/components/Avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -28,11 +29,10 @@ const sideLink = ({ isActive }: { isActive: boolean }) =>
       : 'font-medium text-text-secondary hover:bg-surface-hover hover:text-text-strong [&_svg]:opacity-75'
   }`
 
-function Logo() {
+/** Logo des Autohauses; die Datei ist schwarz, in der dunklen Darstellung wird sie weiß. */
+function Logo({ className }: { className: string }) {
   return (
-    <span aria-hidden className="flex size-[30px] flex-none items-center justify-center rounded-lg bg-foreground text-xs font-extrabold text-background">
-      AB
-    </span>
+    <img src={logoUrl} alt="Autohaus Braun" className={`w-auto flex-none invert in-data-[theme=light]:invert-0 ${className}`} />
   )
 }
 
@@ -71,9 +71,8 @@ export function AppLayout() {
     <div className="flex min-h-svh bg-background text-foreground">
       {sidebarOpen && (
         <nav aria-label="Hauptmenü" className="hidden w-[236px] flex-none flex-col gap-px border-r border-border bg-surface-sidebar px-3 py-4 md:flex">
-          <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-1">
-            <Logo />
-            <span className="text-base font-bold text-text-strong">Autohaus Braun</span>
+          <div className="px-2.5 pt-1.5 pb-2">
+            <Logo className="h-10" />
           </div>
           <p className="px-2.5 pb-2 text-xs text-text-muted">Ansicht: {ROLE_LABEL[role]}</p>
 
@@ -108,7 +107,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Kopfzeile am Handy */}
         <header className="flex items-center gap-3 px-4 pt-4 md:hidden">
-          <Logo />
+          <Logo className="h-7" />
           <span className="flex-1 truncate text-lg font-bold text-text-strong">{crumb.page}</span>
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Benutzermenü" className="rounded-full">

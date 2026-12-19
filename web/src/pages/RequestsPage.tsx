@@ -60,7 +60,7 @@ export function RequestsPage() {
                     <Avatar name={item.employee.name} />
                     <RequestText item={item} />
                     <div className="flex gap-2">
-                      <Button variant="outline" className="h-8" onClick={() => setDeciding({ item, decision: 'Abgelehnt' })}>
+                      <Button variant="destructive" className="h-8" onClick={() => setDeciding({ item, decision: 'Abgelehnt' })}>
                         <X />
                         Ablehnen
                       </Button>
@@ -198,7 +198,7 @@ function DecisionDialog({ item, decision, onClose, onDone }: {
             {failure && <p role="alert" className="rounded-lg border border-warn-border bg-warn px-3 py-2 text-[13px] text-warn-fg">{failure}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={onClose}>Abbrechen</Button>
-              <Button type="submit" variant={approve ? 'default' : 'outline'} disabled={busy}>
+              <Button type="submit" variant={approve ? 'default' : 'destructive'} disabled={busy}>
                 {approve ? <Check /> : <X />}
                 {approve ? 'Genehmigen' : 'Ablehnen'}
               </Button>

@@ -26,7 +26,8 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Jeder schreibende Anwendungsfall hinterlässt einen Eintrag in `bp_audit`.
 - Backend-Tests laufen gegen die lokale Test-Datenbank (Port 54329) und leeren sie; der Anmeldedienst ist dort eine Attrappe.
 - Farben, Radien und Schrift (Figtree) kommen als Tokens aus `web/src/index.css`: dunkel ist Standard, hell über
-  `data-theme="light"`. Knöpfe sind neutral (`primary`), Farbe nur für Status. Markenblau (`brand`) nur vor der Anmeldung.
+  `data-theme="light"`. Hauptknöpfe (`primary`) sind Markenblau
+  (hell `#001e50`, dunkel `#1d4f9f`), sonst Farbe nur für Status.
 - Das Menü je Rolle steht in `web/src/lib/navigation.ts`; Seitenleiste, Handy-Leiste, Breadcrumb und Zugriff lesen von dort.
   Die Breadcrumb verlinkt zurück zur Übersicht und zur ersten Seite der Gruppe.
 - Seitenpanels rechts (Anlegen, Bearbeiten) bauen auf `web/src/components/SidePanel.tsx` auf: am linken Rand breiter

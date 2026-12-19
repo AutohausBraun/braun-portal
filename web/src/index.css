@@ -104,8 +104,8 @@
     --text-muted: #a39e97;
     --text-faint: #8f8a83;
 
-    --primary-bg: #edeae5;
-    --primary-fg: #161514;
+    --primary-bg: #1d4f9f;
+    --primary-fg: #ffffff;
     --danger-bg: #b5474a;
     --danger-fg: #ffffff;
     --danger-text: #f29494;
@@ -151,8 +151,8 @@
     --text-muted: #6b665f;
     --text-faint: #77726b;
 
-    --primary-bg: #1b1a19;
-    --primary-fg: #f6f5f2;
+    --primary-bg: #001e50;
+    --primary-fg: #ffffff;
     --danger-text: #b23a3a;
 
     --chip-ok-bg: #ddf1e4;

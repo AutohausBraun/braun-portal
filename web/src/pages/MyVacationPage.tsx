@@ -118,7 +118,7 @@ export function MyVacationPage() {
                 <Button variant="outline">Abbrechen</Button>
               </AlertDialog.Cancel>
               <AlertDialog.Action asChild>
-                <Button variant="outline" onClick={() => void withdraw()}>
+                <Button onClick={() => void withdraw()}>
                   <Undo2 />
                   Zurückziehen
                 </Button>

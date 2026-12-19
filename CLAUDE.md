@@ -29,6 +29,9 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   `data-theme="light"`. Hauptknöpfe (`primary`) sind Markenblau
   (hell `#001e50`, dunkel `#1d4f9f`), sonst Farbe nur für Status.
 - Das Menü je Rolle steht in `web/src/lib/navigation.ts`; Seitenleiste, Handy-Leiste, Breadcrumb und Zugriff lesen von dort.
+  Am Handy zeigt die Leiste unten höchstens vier Seiten (`mobile: true`, `mobileNavFor`); alle übrigen stehen unter
+  „Mehr“ (`mobileMoreFor`, Blatt von unten in `AppLayout.tsx`). Der Seitenname steht dort in der Kopfzeile, deshalb
+  blendet `PageHeader` den Titel am Handy aus (außer mit `mobileTitle`).
   Die Breadcrumb verlinkt zurück zur Übersicht und zur ersten Seite der Gruppe; auf der ersten Seite einer Gruppe endet
   sie bei der Gruppe („Übersicht / Abwesenheiten“ beim Kalender), ohne den Seitennamen zu wiederholen.
 - Seitenpanels rechts (Anlegen, Bearbeiten) bauen auf `web/src/components/SidePanel.tsx` auf: am linken Rand breiter

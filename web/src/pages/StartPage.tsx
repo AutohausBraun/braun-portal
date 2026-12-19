@@ -40,6 +40,7 @@ export function StartPage() {
   return (
     <>
       <PageHeader
+        mobileTitle
         title={`Hallo ${firstName}`}
         text={data ? `${longDay.format(new Date(`${data.today}T00:00:00Z`))} · ${ROLE_LABEL[role]}` : `Autohaus Braun · ${ROLE_LABEL[role]}`}
       />

@@ -1,7 +1,9 @@
 import {
+  Ellipsis,
   Calendar, CalendarRange, ChevronDown, FileText, GraduationCap, House, Inbox, KeyRound, LogOut, Moon, Network, PanelLeft, Settings, SquarePlus,
   Sun, User, Users, type LucideIcon,
 } from 'lucide-react'
+import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import logoUrl from '@/assets/brand/logo-autohaus-braun.png'
@@ -11,7 +13,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/auth'
-import { breadcrumbFor, mobileNavFor, navFor, ROLE_LABEL, type IconName } from '@/lib/navigation'
+import { breadcrumbFor, mobileMoreFor, mobileNavFor, navFor, ROLE_LABEL, type IconName } from '@/lib/navigation'
 import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
 
@@ -153,7 +155,7 @@ export function AppLayout() {
         </main>
 
         {/* Leiste unten am Handy */}
-        <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface-sidebar px-1 pb-[env(safe-area-inset-bottom)] md:hidden">
           {mobileNavFor(role, lead).map((item) => {
             const Icon = ICONS[item.icon]
             return (
@@ -162,7 +164,7 @@ export function AppLayout() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? 'font-bold text-text-strong' : 'font-medium text-text-muted'}`
+                  `flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] tracking-tight whitespace-nowrap ${isActive ? 'font-bold text-text-strong' : 'font-medium text-text-muted'}`
                 }
               >
                 <Icon className="size-5" strokeWidth={1.8} />
@@ -170,8 +172,57 @@ export function AppLayout() {
               </NavLink>
             )
           })}
+          <MoreMenu groups={mobileMoreFor(role, lead)} path={pathname} />
         </nav>
       </div>
     </div>
+  )
+}
+
+/** „Mehr“ in der Leiste am Handy: alle Seiten, die nicht in die Leiste passen, als Blatt von unten. */
+function MoreMenu({ groups, path }: { groups: ReturnType<typeof mobileMoreFor>; path: string }) {
+  const [open, setOpen] = useState(false)
+  if (groups.length === 0) return null
+  const active = groups.some((group) => group.items.some((item) => item.to === path))
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] tracking-tight whitespace-nowrap ${active || open ? 'font-bold text-text-strong' : 'font-medium text-text-muted'}`}
+      >
+        <Ellipsis className="size-5" strokeWidth={1.8} />
+        Mehr
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 md:hidden" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-auto rounded-t-2xl border-t border-border-strong bg-surface-card px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-pop outline-none md:hidden"
+        >
+          <div aria-hidden className="mx-auto mb-2 h-1 w-9 rounded-full bg-border-strong" />
+          <Dialog.Title className="sr-only">Weitere Seiten</Dialog.Title>
+          {groups.map((group) => (
+            <div key={group.title ?? 'weitere'} className="mb-1">
+              {group.title && <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-text-faint uppercase">{group.title}</p>}
+              {group.items.map((item) => {
+                const Icon = ICONS[item.icon]
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      `flex h-12 items-center gap-3 rounded-lg px-3 text-[15px] ${isActive ? 'bg-border font-semibold text-text-strong' : 'text-text-secondary'}`
+                    }
+                  >
+                    <Icon className="size-5" strokeWidth={1.8} />
+                    {item.label}
+                  </NavLink>
+                )
+              })}
+            </div>
+          ))}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

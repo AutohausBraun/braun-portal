@@ -90,7 +90,7 @@ export function TeamCalendarPage() {
         </div>
         <h2 className="min-w-[150px] text-[17px] font-bold text-text-strong" aria-live="polite">{monthTitle(month)}</h2>
         <Button variant="outline" className="h-9" onClick={() => update({ monat: '' })}>Heute</Button>
-        <div role="group" aria-label="Personen" className="ml-auto flex rounded-lg border border-border-strong bg-surface-sunken p-0.5">
+        <div role="group" aria-label="Personen" className="flex md:ml-auto rounded-lg border border-border-strong bg-surface-sunken p-0.5">
           {[
             { value: '', label: 'Alle' },
             { value: 'abwesend', label: 'Nur Abwesende' },

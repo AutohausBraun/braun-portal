@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminOnlyPath, breadcrumbFor, mobileNavFor, navFor } from './navigation'
+import { adminOnlyPath, breadcrumbFor, mobileMoreFor, mobileNavFor, navFor } from './navigation'
 
 const labels = (role: 'admin' | 'mitarbeiter', lead = false) =>
   navFor(role, lead).flatMap((group) => group.items.map((item) => item.label))
@@ -48,13 +48,6 @@ describe('Mein Kalender', () => {
   })
 })
 
-describe('mobileNavFor', () => {
-  it('hat höchstens vier Einträge für die Leiste am Handy', () => {
-    expect(mobileNavFor('admin').length).toBeLessThanOrEqual(4)
-    expect(mobileNavFor('mitarbeiter').map((item) => item.label)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub'])
-  })
-})
-
 describe('adminOnlyPath', () => {
   it('sperrt alles, was nur im Admin-Menü steht', () => {
     expect(adminOnlyPath('/verwaltung/nutzer')).toBe(true)
@@ -90,5 +83,30 @@ describe('breadcrumbFor', () => {
 
   it('fällt bei unbekannter Adresse auf die Übersicht zurück', () => {
     expect(breadcrumbFor('admin', '/gibt-es-nicht')).toEqual({ page: 'Übersicht', title: 'Übersicht', trail: [] })
+  })
+})
+
+describe('Leiste am Handy', () => {
+  const bar = (role: 'admin' | 'mitarbeiter', lead = false) => mobileNavFor(role, lead).map((item) => item.label)
+  const more = (role: 'admin' | 'mitarbeiter', lead = false) =>
+    mobileMoreFor(role, lead).map((group) => [group.title ?? '', group.items.map((item) => item.label)])
+
+  it('zeigt Mitarbeitenden alles in der Leiste, auch Mein Kalender', () => {
+    expect(bar('mitarbeiter')).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Mein Kalender'])
+    expect(more('mitarbeiter')).toEqual([])
+  })
+
+  it('legt bei der Teamleitung den Rest unter „Mehr“', () => {
+    expect(bar('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
+    expect(more('mitarbeiter', true)).toEqual([['', ['Mein Kalender', 'Krankmeldungen']]])
+  })
+
+  it('macht Admins jede Seite erreichbar, nach Gruppen', () => {
+    expect(bar('admin')).toEqual(['Übersicht', 'Kalender', 'Anträge', 'Mein Urlaub'])
+    expect(more('admin')).toEqual([
+      ['Abwesenheiten', ['Mein Kalender', 'Krankmeldungen', 'Schulungen']],
+      ['Team', ['Mitarbeitende', 'Teams']],
+      ['Verwaltung', ['Nutzer', 'Einstellungen', 'Protokoll']],
+    ])
   })
 })

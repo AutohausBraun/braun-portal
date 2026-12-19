@@ -1,12 +1,15 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
-/** Seitentitel mit Unterzeile und Platz für die Hauptaktionen rechts. */
-export function PageHeader({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+/**
+ * Seitentitel mit Unterzeile und Platz für die Hauptaktionen rechts. Am Handy steht der Seitenname schon in der
+ * Kopfzeile; der Titel bleibt dort nur für Vorleseprogramme, außer mit `mobileTitle` (z. B. die Begrüßung).
+ */
+export function PageHeader({ title, text, children, mobileTitle = false }: { title: string; text?: string; children?: ReactNode; mobileTitle?: boolean }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className={`flex flex-wrap items-end justify-between gap-3 ${!mobileTitle && !text && !children ? 'max-md:hidden' : ''}`}>
       <div className="flex flex-col gap-1">
-        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-text-strong">{title}</h1>
+        <h1 className={`text-[26px] leading-tight font-bold tracking-[-0.01em] text-text-strong ${mobileTitle ? '' : 'max-md:sr-only'}`}>{title}</h1>
         {text && <p className="text-text-muted">{text}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}

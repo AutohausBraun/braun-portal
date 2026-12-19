@@ -28,7 +28,7 @@ const ADMIN: NavGroup[] = [
     items: [
       { to: '/kalender', label: 'Kalender', icon: 'calendar', mobile: true },
       { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
-      { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun' },
+      { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun', mobile: true },
       { to: '/mein-kalender', label: 'Mein Kalender', icon: 'mine' },
       { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
       { to: '/schulungen', label: 'Schulungen', icon: 'training' },
@@ -37,7 +37,7 @@ const ADMIN: NavGroup[] = [
   {
     title: 'Team',
     items: [
-      { to: '/mitarbeitende', label: 'Mitarbeitende', icon: 'people', mobile: true },
+      { to: '/mitarbeitende', label: 'Mitarbeitende', icon: 'people' },
       { to: '/teams', label: 'Teams', icon: 'teams' },
     ],
   },
@@ -57,7 +57,7 @@ const MITARBEITER: NavGroup[] = [
       home,
       { to: '/kalender', label: 'Teamkalender', icon: 'calendar', mobile: true },
       { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun', mobile: true },
-      { to: '/mein-kalender', label: 'Mein Kalender', icon: 'mine' },
+      { to: '/mein-kalender', label: 'Mein Kalender', icon: 'mine', mobile: true },
     ],
   },
 ]
@@ -66,7 +66,8 @@ const MITARBEITER: NavGroup[] = [
 const LEAD: NavGroup[] = [
   {
     items: [
-      ...MITARBEITER[0]!.items,
+      // Am Handy hat die Leitung „Anträge“ in der Leiste; „Mein Kalender“ steht dann unter „Mehr“.
+      ...MITARBEITER[0]!.items.map((item) => (item.to === '/mein-kalender' ? { ...item, mobile: false } : item)),
       { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
       { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
     ],
@@ -79,8 +80,17 @@ export function navFor(role: Role, lead = false): NavGroup[] {
   return lead ? LEAD : MITARBEITER
 }
 
+/** Die höchstens vier Seiten der Leiste am Handy. */
 export function mobileNavFor(role: Role, lead = false): NavItem[] {
   return navFor(role, lead).flatMap((group) => group.items).filter((item) => item.mobile).slice(0, 4)
+}
+
+/** Alle übrigen Seiten, nach Gruppen: Sie stehen am Handy unter „Mehr“. Leer, wenn die Leiste schon alles zeigt. */
+export function mobileMoreFor(role: Role, lead = false): NavGroup[] {
+  const bar = new Set(mobileNavFor(role, lead).map((item) => item.to))
+  return navFor(role, lead)
+    .map((group) => ({ ...group, items: group.items.filter((item) => !bar.has(item.to)) }))
+    .filter((group) => group.items.length > 0)
 }
 
 const paths = (groups: NavGroup[]) => groups.flatMap((group) => group.items.map((item) => item.to))

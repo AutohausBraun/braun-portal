@@ -6,6 +6,12 @@ const LABELS: Record<string, string> = {
   'vacation.reject': 'Urlaub abgelehnt',
   'vacation.withdraw': 'Antrag zurückgezogen',
   'vacation.cancel': 'Urlaub storniert',
+  'sick.report': 'Krankmeldung eingetragen',
+  'sick.update': 'Krankmeldung geändert',
+  'sick.cancel': 'Krankmeldung storniert',
+  'training.report': 'Schulung eingetragen',
+  'training.update': 'Schulung geändert',
+  'training.cancel': 'Schulung storniert',
   'user.create': 'Nutzer angelegt',
   'user.update': 'Nutzer geändert',
   'user.lock': 'Nutzer gesperrt',
@@ -41,5 +47,6 @@ export function auditSubject(action: string, recordId: string | null, subject: s
   if ((area === 'holiday' || area === 'calendar') && recordId) return recordId;
   if (area === 'team') return 'gelöschtes Team';
   if (area === 'vacation') return 'gelöschter Antrag';
+  if (area === 'sick' || area === 'training') return 'gelöschter Eintrag';
   return 'gelöschte Person';
 }

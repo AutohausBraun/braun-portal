@@ -1,5 +1,5 @@
 import {
-  Calendar, ChevronDown, FileText, House, Inbox, KeyRound, LogOut, Moon, Network, PanelLeft, Settings, SquarePlus,
+  Calendar, ChevronDown, FileText, GraduationCap, House, Inbox, KeyRound, LogOut, Moon, Network, PanelLeft, Settings, SquarePlus,
   Sun, User, Users, type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
 
 const ICONS: Record<IconName, LucideIcon> = {
-  home: House, calendar: Calendar, inbox: Inbox, sick: SquarePlus, people: Users, teams: Network,
+  home: House, calendar: Calendar, inbox: Inbox, sick: SquarePlus, training: GraduationCap, people: Users, teams: Network,
   user: User, settings: Settings, log: FileText, sun: Sun,
 }
 

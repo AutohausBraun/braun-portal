@@ -16,7 +16,8 @@ export async function listAuditRows(db: Queryable, before: number | null, limit:
   const { rows } = await db.query<AuditRow>(
     `select l.id::int as id, l.created_at::text as at, l.action, l.record_id as "recordId",
             case when a.id is null then null else a.firstname || ' ' || a.lastname end as actor,
-            case split_part(l.action, '.', 1)
+            -- Krankmeldungen und Schulungen stehen wie Urlaub in bp_absences.
+            case case when split_part(l.action, '.', 1) in ('sick', 'training') then 'vacation' else split_part(l.action, '.', 1) end
               when 'vacation' then (
                 select e.firstname || ' ' || e.lastname || ' · ' || to_char(v.start_date, 'DD.MM.YYYY')
                        || case when v.end_date = v.start_date then '' else ' – ' || to_char(v.end_date, 'DD.MM.YYYY') end

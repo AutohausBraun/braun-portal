@@ -7,6 +7,7 @@ import { DomainError, type ErrorKind } from '../domain/errors.js';
 import { cancelVacation, decideVacation, listRequestsToDecide, withdrawVacation } from '../usecases/decide-vacation.js';
 import { listAuditLog, listMyNotifications, markNotificationsRead } from '../usecases/notifications.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
+import { cancelReportedAbsence, listReportedAbsences, reportAbsence, updateReportedAbsence } from '../usecases/reported-absences.js';
 import { getTeamCalendar } from '../usecases/team-calendar.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
@@ -40,6 +41,16 @@ const vacationId = z.object({ id: z.uuid() });
 const decisionInput = z.object({ decision: z.enum(['Genehmigt', 'Abgelehnt']), note: z.string().default('') });
 const cancelInput = z.object({ note: z.string().default('') });
 const readInput = z.object({ ids: z.array(z.int().positive()).max(100).optional() });
+const reportInput = z.object({
+  employeeId: z.uuid(),
+  kind: z.enum(['sick', 'training']),
+  start: z.iso.date(),
+  end: z.iso.date(),
+  certificate: z.boolean().default(false),
+  requestKey: z.uuid(),
+});
+const reportPatch = z.object({ start: z.iso.date().optional(), end: z.iso.date().optional(), certificate: z.boolean().optional() });
+const absenceId = z.object({ id: z.uuid() });
 const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 
 const auditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
@@ -134,6 +145,22 @@ export function createApp(deps: HttpDeps) {
       if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
     }), async (c) => {
       await cancelVacation(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'));
+      return c.body(null, 204);
+    })
+    // Krankmeldungen (Leitung fürs Team, Admins) und Schulungen (Admins); die Regeln prüft der Anwendungsfall.
+    .get('/absences', signedIn, async (c) => c.json(await listReportedAbsences(deps, c.get('actor'))))
+    .post('/absences', signedIn, zValidator('json', reportInput, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => c.json(await reportAbsence(deps, c.get('actor'), c.req.valid('json')), 201))
+    .patch('/absences/:id', signedIn, zValidator('param', absenceId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diesen Eintrag gibt es nicht.' }, 400);
+    }), zValidator('json', reportPatch, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte die Eingaben prüfen.' }, 400);
+    }), async (c) => c.json(await updateReportedAbsence(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'))))
+    .post('/absences/:id/cancel', signedIn, zValidator('param', absenceId, (result, c) => {
+      if (!result.success) return c.json({ error: 'Diesen Eintrag gibt es nicht.' }, 400);
+    }), async (c) => {
+      await cancelReportedAbsence(deps, c.get('actor'), c.req.valid('param').id);
       return c.body(null, 204);
     })
     // Teamkalender für alle Angemeldeten; was jemand sieht, regelt die Domäne.

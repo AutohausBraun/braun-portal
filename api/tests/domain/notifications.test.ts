@@ -60,6 +60,8 @@ describe('Protokoll', () => {
   it('übersetzt Aktionen und nennt Gelöschtes', () => {
     expect(auditLabel('vacation.cancel')).toBe('Urlaub storniert');
     expect(auditLabel('etwas.neues')).toBe('etwas.neues');
+    expect(auditLabel('sick.report')).toBe('Krankmeldung eingetragen');
+    expect(auditSubject('training.cancel', 'x', null)).toBe('gelöschter Eintrag');
     expect(auditSubject('user.update', 'x', 'Lukas Brenner')).toBe('Lukas Brenner');
     expect(auditSubject('team.delete', 'x', null)).toBe('gelöschtes Team');
     expect(auditSubject('holiday.create', '2027-12-24', null)).toBe('24.12.2027');

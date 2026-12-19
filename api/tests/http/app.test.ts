@@ -128,6 +128,31 @@ describe('API', () => {
     expect((await app.request('/api/team-calendar?month=2027-01')).status).toBe(401);
   });
 
+  it('trägt Krankmeldungen über die API ein, ändert und storniert sie', async () => {
+    const teamId = await createTeam(db, 'Verwaltung');
+    const admin = await createEmployee(db, { teamId, role: 'admin' });
+    const headers = { authorization: `Bearer ${await token(admin.authUserId!)}`, 'content-type': 'application/json' };
+    const send = (method: string, path: string, body?: unknown) =>
+      app.request(`/api/absences${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+
+    const created = await send('POST', '', { employeeId, kind: 'sick', start: '2027-01-11', end: '2027-01-12', certificate: true, requestKey: randomUUID() });
+    expect(created.status).toBe(201);
+    const { id, days } = await created.json();
+    expect(days).toBe(2);
+    expect((await send('PATCH', `/${id}`, { end: '2027-01-15' })).status).toBe(200);
+    expect((await (await send('GET', '')).json()).current[0]).toMatchObject({ id, end: '2027-01-15', days: 5 });
+    expect((await send('POST', `/${id}/cancel`)).status).toBe(204);
+
+    expect((await send('POST', '', { employeeId, kind: 'urlaub', start: '2027-01-11', end: '2027-01-12', requestKey: randomUUID() })).status).toBe(400);
+    expect((await send('PATCH', '/kein-eintrag', { end: '2027-01-15' })).status).toBe(400);
+    const asLukas = { authorization: `Bearer ${await token(authUserId)}`, 'content-type': 'application/json' };
+    const own = await app.request('/api/absences', {
+      method: 'POST', headers: asLukas,
+      body: JSON.stringify({ employeeId, kind: 'sick', start: '2027-01-18', end: '2027-01-18', requestKey: randomUUID() }),
+    });
+    expect(own.status).toBe(403);
+  });
+
   it('übersetzt fehlerhafte Eingaben und fachliche Fehler in Statuscodes', async () => {
     const bearer = await token(authUserId);
     expect((await post({ start: '11.01.2027', end: '2027-01-15', requestKey: randomUUID() }, bearer)).status).toBe(400);

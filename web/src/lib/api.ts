@@ -235,12 +235,47 @@ async function call<T>(path: string, json?: unknown, method = json === undefined
   return body as T
 }
 
+export interface ReportedItem {
+  id: string
+  kind: 'sick' | 'training'
+  employee: { id: string; name: string }
+  team: string
+  start: string
+  end: string
+  /** Betroffene Arbeitstage der Person (ohne Feiertage). */
+  days: number
+  certificate: boolean
+  status: 'Gemeldet' | 'Storniert'
+  reportedBy: string | null
+}
+
+export interface ReportablePerson {
+  id: string
+  name: string
+  team: string
+  /** Darf für diese Person Krankheit bzw. Schulung eintragen. */
+  sick: boolean
+  training: boolean
+}
+
+export interface ReportedAbsences {
+  current: ReportedItem[]
+  past: ReportedItem[]
+  people: ReportablePerson[]
+}
+
 export const api = {
   me: () => call<Me>('/me'),
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
   withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
   teamCalendar: (month: string) => call<TeamCalendar>(`/team-calendar?month=${month}`),
+  reportedAbsences: () => call<ReportedAbsences>('/absences'),
+  reportAbsence: (input: { employeeId: string; kind: 'sick' | 'training'; start: string; end: string; certificate: boolean; requestKey: string }) =>
+    call<{ id: string; days: number }>('/absences', input),
+  updateReportedAbsence: (id: string, patch: { start?: string; end?: string; certificate?: boolean }) =>
+    call<{ days: number }>(`/absences/${id}`, patch, 'PATCH'),
+  cancelReportedAbsence: (id: string) => call<null>(`/absences/${id}/cancel`, {}),
   requestsToDecide: () => call<RequestsToDecide>('/requests'),
   decideVacation: (id: string, decision: 'Genehmigt' | 'Abgelehnt', note: string) =>
     call<null>(`/vacations/${id}/decision`, { decision, note }),

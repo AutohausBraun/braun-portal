@@ -9,8 +9,9 @@ describe('navFor', () => {
     expect(labels('mitarbeiter')).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub'])
   })
 
-  it('zeigt der Teamleitung zusätzlich die Anträge', () => {
-    expect(labels('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
+  it('zeigt der Teamleitung zusätzlich Anträge und Krankmeldungen', () => {
+    expect(labels('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge', 'Krankmeldungen'])
+    expect(adminOnlyPath('/krankmeldungen')).toBe(false)
     expect(mobileNavFor('mitarbeiter', true).map((item) => item.label)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
   })
 
@@ -23,6 +24,12 @@ describe('navFor', () => {
     expect(navFor('admin').map((group) => group.title)).toEqual([undefined, 'Abwesenheiten', 'Team', 'Verwaltung'])
     expect(labels('admin')).toContain('Nutzer')
     expect(labels('admin')).toContain('Protokoll')
+  })
+
+  it('führt Schulungen getrennt von Krankmeldungen, nur für Admins', () => {
+    expect(labels('admin')).toEqual(expect.arrayContaining(['Krankmeldungen', 'Schulungen']))
+    expect(labels('mitarbeiter', true)).not.toContain('Schulungen')
+    expect(adminOnlyPath('/schulungen')).toBe(true)
   })
 
   it('hat keine doppelten Adressen', () => {

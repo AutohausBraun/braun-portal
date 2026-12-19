@@ -125,12 +125,26 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   `absent`; die Art sehen die Person, die Leitung ihres Teams und Admins. Offene Anträge sehen nur diese drei.
   Abgelehntes und Storniertes erscheint nicht.
 - Schulung (`kind = 'training'`) ist eine eigene Art: Status `Gemeldet` wie Krankheit, zieht keinen Urlaub ab, alle
-  sehen sie als Schulung. Eintragen geht noch nicht in der Oberfläche (kommt mit den Krankmeldungen).
+  sehen sie als Schulung. Eingetragen wird sie auf der Seite Schulungen.
 - Freie Tage (Wochenende, Feiertag, kein Arbeitstag der Person) sind grau; Abwesenheiten darauf blass.
 - Ein Eintrag zeigt seine Details (Art, Zeitraum, halbe Tage, beantragt) beim Darüberfahren mit der Maus und beim
   Antippen. Die Legende steht über dem Kalender.
 - Für viele Personen gebaut (geprüft mit rund 80): eigener Scrollbereich, Kopfzeile, Namen und die Zeile des
   aktuellen Teams bleiben stehen; die Teamzeile zählt je Arbeitstag, wer fehlt (ohne offene Anträge).
+
+## Krankmeldungen und Schulungen
+
+- Seiten `/krankmeldungen` (Admins und wer ein Team leitet) und `/schulungen` (nur Admins), beide
+  `web/src/pages/AbsencesPage.tsx` mit `kind`, Panel `web/src/components/ReportPanel.tsx`, Regeln
+  `web/src/lib/absence-rules.ts`. Backend `api/src/usecases/reported-absences.ts` (liefert beide Arten, die Seite
+  filtert), Regeln in `api/src/domain/reported-absence.ts`.
+- Routen: `GET /absences` → `{ current, past, people }`, `POST /absences` (`employeeId`, `kind` sick/training, `start`,
+  `end`, `certificate`, `requestKey`), `PATCH /absences/:id` (`start`, `end`, `certificate`), `POST /absences/:id/cancel`.
+- Krankheit trägt die Leitung für ihr Team ein, Admins für alle, niemand für sich selbst; die eines Admins ein anderer
+  Admin. Schulungen tragen nur Admins ein, auch für sich selbst. Statt Notiz nur der Vermerk „Bescheinigung liegt vor“
+  (`certificate`, nur bei Krankheit). Status `Gemeldet`, storniert `Storniert`; kein Abzug vom Urlaub.
+- Eine Person kann nicht zugleich zweierlei fehlen: Überschneidung mit Urlaub (offen oder genehmigt), Krankheit oder
+  Schulung wird abgewiesen. Die Arbeitstage zählt die Liste immer neu (alte Einträge haben keine `booked_dates`).
 
 ## Benachrichtigungen und Protokoll
 

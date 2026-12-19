@@ -4,7 +4,7 @@ import type { Role } from './auth-rules'
 // die Absicherung der Seiten lesen alle von hier.
 
 export type IconName =
-  | 'home' | 'calendar' | 'inbox' | 'sick' | 'people' | 'teams' | 'user' | 'settings' | 'log' | 'sun'
+  | 'home' | 'calendar' | 'inbox' | 'sick' | 'training' | 'people' | 'teams' | 'user' | 'settings' | 'log' | 'sun'
 
 export interface NavItem {
   to: string
@@ -30,6 +30,7 @@ const ADMIN: NavGroup[] = [
       { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
       { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun' },
       { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
+      { to: '/schulungen', label: 'Schulungen', icon: 'training' },
     ],
   },
   {
@@ -59,9 +60,15 @@ const MITARBEITER: NavGroup[] = [
   },
 ]
 
-/** Wer ein Team leitet, entscheidet über dessen Anträge. */
+/** Wer ein Team leitet, entscheidet über dessen Anträge und trägt Krankmeldungen ein. */
 const LEAD: NavGroup[] = [
-  { items: [...MITARBEITER[0]!.items, { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true }] },
+  {
+    items: [
+      ...MITARBEITER[0]!.items,
+      { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
+      { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
+    ],
+  },
 ]
 
 /** `lead`: Die Person leitet ein Team (Führungskraft ist keine Rolle, sondern die Leitung am Team). */

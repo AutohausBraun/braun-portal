@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/lib/auth'
 import { accessFor } from '@/lib/auth-rules'
 import { adminOnlyPath } from '@/lib/navigation'
 import { supabase } from '@/lib/supabase'
+import { AbsencesPage } from '@/pages/AbsencesPage'
 import { AuditPage } from '@/pages/AuditPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MyVacationPage } from '@/pages/MyVacationPage'
@@ -63,11 +64,13 @@ export default function App() {
               <Route path="/kalender" element={<TeamCalendarPage />} />
               <Route path="/urlaub" element={<MyVacationPage />} />
               <Route path="/antraege" element={<RequestsPage />} />
+              <Route path="/krankmeldungen" element={<AbsencesPage kind="sick" />} />
               <Route element={<Protected adminOnly />}>
                 <Route path="/verwaltung/nutzer" element={<UsersPage />} />
                 <Route path="/teams" element={<TeamsPage />} />
                 <Route path="/verwaltung/einstellungen" element={<SettingsPage />} />
                 <Route path="/verwaltung/protokoll" element={<AuditPage />} />
+                <Route path="/schulungen" element={<AbsencesPage kind="training" />} />
               </Route>
               <Route path="/verwaltung" element={<Navigate to="/verwaltung/nutzer" replace />} />
             </Route>

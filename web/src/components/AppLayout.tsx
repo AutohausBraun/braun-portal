@@ -157,7 +157,7 @@ export function AppLayout() {
         </main>
 
         {/* Leiste unten am Handy */}
-        <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 flex border-t border-border bg-surface-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
           {mobileNavFor(role, lead).map((item) => {
             const Icon = ICONS[item.icon]
             return (

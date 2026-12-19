@@ -91,6 +91,30 @@ export interface AuditEntry {
   subject: string
 }
 
+/** Eine Abwesenheit im Teamkalender. `absent`: fehlt, der Grund ist für den Betrachter nicht sichtbar. */
+export interface CalendarEntry {
+  id: string
+  employeeId: string
+  start: string
+  end: string
+  type: 'vacation' | 'sick' | 'training' | 'absent'
+  /** Beantragt, noch nicht entschieden (sehen nur Person, Leitung und Admins). */
+  pending: boolean
+  halfStart: boolean
+  halfEnd: boolean
+}
+
+export interface TeamCalendar {
+  month: string
+  start: string
+  end: string
+  today: string
+  holidays: Holiday[]
+  teams: { id: string; name: string }[]
+  people: { id: string; name: string; teamId: string; workdays: number[] }[]
+  entries: CalendarEntry[]
+}
+
 export interface VacationRequest {
   employeeId?: string
   start: string
@@ -216,6 +240,7 @@ export const api = {
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
   withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
+  teamCalendar: (month: string) => call<TeamCalendar>(`/team-calendar?month=${month}`),
   requestsToDecide: () => call<RequestsToDecide>('/requests'),
   decideVacation: (id: string, decision: 'Genehmigt' | 'Abgelehnt', note: string) =>
     call<null>(`/vacations/${id}/decision`, { decision, note }),

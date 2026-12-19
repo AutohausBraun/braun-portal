@@ -1,4 +1,4 @@
-import { Calendar, SquarePlus, Users, type LucideIcon } from 'lucide-react'
+import { SquarePlus, Users, type LucideIcon } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/Page'
 
 interface Section {
@@ -11,13 +11,6 @@ interface Section {
 
 // Die Bereiche aus dem Menü. Inhalte kommen, sobald das Backend Daten liefert; bis dahin ein ehrlicher Leerzustand.
 export const SECTIONS: Record<string, Section> = {
-  '/kalender': {
-    title: 'Teamkalender',
-    text: 'Wer wann da ist, für den ganzen Betrieb.',
-    icon: Calendar,
-    emptyTitle: 'Noch keine Abwesenheiten',
-    emptyText: 'Genehmigter und beantragter Urlaub erscheint hier in der Wochen-, Monats- und Jahresansicht.',
-  },
   '/krankmeldungen': {
     title: 'Krankmeldungen',
     text: 'Von Führungskraft oder Admin erfasst.',

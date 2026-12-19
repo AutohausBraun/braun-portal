@@ -13,6 +13,7 @@ import { RequestsPage } from '@/pages/RequestsPage'
 import { SECTIONS, SectionPage } from '@/pages/SectionPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { StartPage } from '@/pages/StartPage'
+import { TeamCalendarPage } from '@/pages/TeamCalendarPage'
 import { TeamsPage } from '@/pages/TeamsPage'
 import { UsersPage } from '@/pages/UsersPage'
 
@@ -59,6 +60,7 @@ export default function App() {
                   <Route path={path} element={<SectionPage path={path} />} />
                 </Route>
               ))}
+              <Route path="/kalender" element={<TeamCalendarPage />} />
               <Route path="/urlaub" element={<MyVacationPage />} />
               <Route path="/antraege" element={<RequestsPage />} />
               <Route element={<Protected adminOnly />}>

@@ -115,6 +115,23 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
   Grund. Status ist ebenfalls `Storniert`; `cancelled` (entschieden von jemand anderem) unterscheidet es vom Zurückziehen.
 - Menü: „Anträge“ sehen Admins und wer ein Team leitet (`navFor(role, lead)`); „Mein Urlaub“ haben alle.
 
+## Teamkalender
+
+- Seite `/kalender` (`web/src/pages/TeamCalendarPage.tsx`, Hilfen in `web/src/lib/calendar-rules.ts`): ein Monat, Personen
+  in Zeilen nach Team, Monat und Team stehen in der Adresse (`?monat=2027-03&team=…`). Backend
+  `api/src/usecases/team-calendar.ts`, Sichtbarkeit in `api/src/domain/calendar.ts`.
+- Route: `GET /team-calendar?month=JJJJ-MM` → `{ today, holidays, teams, people (mit Arbeitstagen), entries }`.
+- Sichtbarkeit: Alle sehen genehmigten Urlaub und Krankheit aller aktiven Personen. Krankheit sehen Kollegen nur als
+  `absent`; die Art sehen die Person, die Leitung ihres Teams und Admins. Offene Anträge sehen nur diese drei.
+  Abgelehntes und Storniertes erscheint nicht.
+- Schulung (`kind = 'training'`) ist eine eigene Art: Status `Gemeldet` wie Krankheit, zieht keinen Urlaub ab, alle
+  sehen sie als Schulung. Eintragen geht noch nicht in der Oberfläche (kommt mit den Krankmeldungen).
+- Freie Tage (Wochenende, Feiertag, kein Arbeitstag der Person) sind grau; Abwesenheiten darauf blass.
+- Ein Eintrag zeigt seine Details (Art, Zeitraum, halbe Tage, beantragt) beim Darüberfahren mit der Maus und beim
+  Antippen. Die Legende steht über dem Kalender.
+- Für viele Personen gebaut (geprüft mit rund 80): eigener Scrollbereich, Kopfzeile, Namen und die Zeile des
+  aktuellen Teams bleiben stehen; die Teamzeile zählt je Arbeitstag, wer fehlt (ohne offene Anträge).
+
 ## Benachrichtigungen und Protokoll
 
 - Glocke in der Kopfzeile (`web/src/components/NotificationBell.tsx`), Tabelle `bp_notifications`, Backend

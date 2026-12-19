@@ -119,6 +119,13 @@ describe('API', () => {
 
     expect((await app.request('/api/audit', { headers: asLead })).status).toBe(403);
     expect((await app.request('/api/audit?before=abc', { headers: asLead })).status).toBe(400);
+
+    const calendar = await app.request('/api/team-calendar?month=2027-01', { headers: asLukas });
+    expect(calendar.status).toBe(200);
+    expect((await calendar.json()).month).toBe('2027-01');
+    expect((await app.request('/api/team-calendar?month=2027-13', { headers: asLukas })).status).toBe(400);
+    expect((await app.request('/api/team-calendar', { headers: asLukas })).status).toBe(400);
+    expect((await app.request('/api/team-calendar?month=2027-01')).status).toBe(401);
   });
 
   it('übersetzt fehlerhafte Eingaben und fachliche Fehler in Statuscodes', async () => {

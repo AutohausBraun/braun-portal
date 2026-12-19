@@ -7,6 +7,7 @@ import { DomainError, type ErrorKind } from '../domain/errors.js';
 import { cancelVacation, decideVacation, listRequestsToDecide, withdrawVacation } from '../usecases/decide-vacation.js';
 import { listAuditLog, listMyNotifications, markNotificationsRead } from '../usecases/notifications.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
+import { getTeamCalendar } from '../usecases/team-calendar.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
 import { createTeam, deleteTeam, listTeamOverview, updateTeam } from '../usecases/teams.js';
@@ -39,6 +40,8 @@ const vacationId = z.object({ id: z.uuid() });
 const decisionInput = z.object({ decision: z.enum(['Genehmigt', 'Abgelehnt']), note: z.string().default('') });
 const cancelInput = z.object({ note: z.string().default('') });
 const readInput = z.object({ ids: z.array(z.int().positive()).max(100).optional() });
+const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+
 const auditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
 
 const userInput = z.object({
@@ -133,6 +136,10 @@ export function createApp(deps: HttpDeps) {
       await cancelVacation(deps, c.get('actor'), c.req.valid('param').id, c.req.valid('json'));
       return c.body(null, 204);
     })
+    // Teamkalender für alle Angemeldeten; was jemand sieht, regelt die Domäne.
+    .get('/team-calendar', signedIn, zValidator('query', calendarQuery, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte einen Monat als JJJJ-MM angeben.' }, 400);
+    }), async (c) => c.json(await getTeamCalendar(deps, c.get('actor'), c.req.valid('query').month)))
     // Hinweise im Portal (Glocke) und Änderungsprotokoll (nur Admins).
     .get('/notifications', signedIn, async (c) => c.json(await listMyNotifications(deps, c.get('actor'))))
     .post('/notifications/read', signedIn, zValidator('json', readInput, (result, c) => {

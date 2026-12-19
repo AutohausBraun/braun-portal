@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { absentCount, cellFor, entryDetails, monthDays, monthOf, monthTitle, shiftMonth, type CalendarEntry } from './calendar-rules'
+import { absentCount, cellFor, entryDetails, monthDays, monthWeeks, pickDay, selectionClash, selectionWorkdays, monthOf, monthTitle, shiftMonth, type CalendarEntry } from './calendar-rules'
 
 describe('Monate', () => {
   it('blättert über Jahresgrenzen', () => {
@@ -76,5 +76,52 @@ describe('entryDetails', () => {
 
   it('nennt halbe Tage am Anfang und Ende', () => {
     expect(entryDetails({ ...base, halfStart: true, halfEnd: true }).notes).toEqual(['Erster Tag halb', 'Letzter Tag halb'])
+  })
+})
+
+describe('monthWeeks', () => {
+  it('legt einen Monat in Wochen ab Montag, mit Lücken am Rand', () => {
+    // Februar 2027 beginnt an einem Montag und hat genau vier Wochen.
+    const feb = monthWeeks('2027-02')
+    expect(feb).toHaveLength(4)
+    expect(feb[0]![0]!.day).toBe('2027-02-01')
+    expect(feb[3]![6]!.day).toBe('2027-02-28')
+
+    // März 2027 beginnt an einem Montag, endet an einem Mittwoch.
+    const mar = monthWeeks('2027-03')
+    expect(mar).toHaveLength(5)
+    expect(mar[4]!.map((day) => day?.date ?? null)).toEqual([29, 30, 31, null, null, null, null])
+
+    // Januar 2027 beginnt an einem Freitag.
+    expect(monthWeeks('2027-01')[0]!.map((day) => day?.date ?? null)).toEqual([null, null, null, null, 1, 2, 3])
+  })
+})
+
+describe('Tage auswählen', () => {
+  it('erster Klick setzt den Anfang, zweiter das Ende, in beliebiger Reihenfolge', () => {
+    const first = pickDay(null, '2027-03-10')
+    expect(first).toEqual({ start: '2027-03-10', end: '2027-03-10', open: true })
+    expect(pickDay(first, '2027-03-12')).toEqual({ start: '2027-03-10', end: '2027-03-12', open: false })
+    expect(pickDay(first, '2027-03-08')).toEqual({ start: '2027-03-08', end: '2027-03-10', open: false })
+  })
+
+  it('derselbe Tag zweimal wählt genau diesen Tag; ein Klick danach beginnt neu', () => {
+    const single = pickDay(pickDay(null, '2027-03-10'), '2027-03-10')
+    expect(single).toEqual({ start: '2027-03-10', end: '2027-03-10', open: false })
+    expect(pickDay(single, '2027-04-01')).toEqual({ start: '2027-04-01', end: '2027-04-01', open: true })
+  })
+
+  it('zählt die Arbeitstage der Auswahl ohne Feiertage', () => {
+    // 22.–28.03.2027: Mo–So, Fr 26.03. Feiertag.
+    expect(selectionWorkdays({ start: '2027-03-22', end: '2027-03-28', open: false }, [1, 2, 3, 4, 5], new Set(['2027-03-26']))).toBe(4)
+    expect(selectionWorkdays({ start: '2027-03-27', end: '2027-03-28', open: false }, [1, 2, 3, 4, 5], new Set())).toBe(0)
+  })
+
+  it('findet einen schon eingetragenen Tag in der Auswahl', () => {
+    const entries: CalendarEntry[] = [
+      { id: 'a', employeeId: 'p', start: '2027-03-15', end: '2027-03-16', type: 'sick', pending: false, halfStart: false, halfEnd: false },
+    ]
+    expect(selectionClash({ start: '2027-03-10', end: '2027-03-12', open: false }, entries)).toBeNull()
+    expect(selectionClash({ start: '2027-03-12', end: '2027-03-15', open: false }, entries)?.id).toBe('a')
   })
 })

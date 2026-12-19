@@ -132,6 +132,19 @@ api/src/index.ts        einzige Stelle, an der die echten Abhängigkeiten zusamm
 - Für viele Personen gebaut (geprüft mit rund 80): eigener Scrollbereich, Kopfzeile, Namen und die Zeile des
   aktuellen Teams bleiben stehen; die Teamzeile zählt je Arbeitstag, wer fehlt (ohne offene Anträge).
 
+## Mein Kalender
+
+- Seite `/mein-kalender` für alle (`web/src/pages/MyCalendarPage.tsx`): zwölf Monatsblätter eines Jahres (`?jahr=2027`),
+  oben die Summen in Arbeitstagen (Urlaub genehmigt, beantragt, krank, Schulung). Details beim Darüberfahren oder
+  Antippen wie im Teamkalender; Farben und Legende teilen sich beide über `web/src/components/CalendarLegend.tsx`.
+- Urlaub beantragen direkt im Kalender: ersten und letzten Tag antippen (Regeln `pickDay`, `selectionWorkdays`,
+  `selectionClash` in `web/src/lib/calendar-rules.ts`), unten erscheint eine Leiste mit Zeitraum und Arbeitstagen;
+  „Urlaub beantragen“ öffnet `VacationPanel` mit dem Zeitraum vorbefüllt. Überschneidet die Auswahl einen Eintrag, ist
+  der Knopf gesperrt. Esc hebt die Auswahl auf.
+- Route: `GET /my-calendar?year=JJJJ` → `{ year, today, confirmed, workdays, holidays, entries, totals }`. Backend
+  `api/src/usecases/my-calendar.ts`, Summen in `yearTotals` (`api/src/domain/calendar.ts`): nur Arbeitstage der Person,
+  ohne Feiertage, halbe Tage halb, Einträge über den Jahreswechsel nur mit dem Teil im Jahr.
+
 ## Krankmeldungen und Schulungen
 
 - Seiten `/krankmeldungen` (Admins und wer ein Team leitet) und `/schulungen` (nur Admins), beide

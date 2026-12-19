@@ -1,6 +1,7 @@
 import { isAdmin, type Actor } from './actor.js';
-import type { IsoDate } from './dates.js';
+import { yearOf, type IsoDate } from './dates.js';
 import { DomainError } from './errors.js';
+import { bookedDates, weigh } from './vacation-days.js';
 
 /** Eine Abwesenheit, wie sie in der Datenbank steht, mit dem Team der Person. */
 export interface CalendarAbsence {
@@ -64,4 +65,34 @@ export function monthRange(month: string): { start: IsoDate; end: IsoDate } {
   const monthIndex = Number(match[2]);
   const lastDay = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
   return { start: `${month}-01`, end: `${month}-${String(lastDay).padStart(2, '0')}` };
+}
+
+/** Arbeitstage je Art in einem Jahr, für „Mein Kalender“. `requested` sind offene Urlaubsanträge. */
+export interface YearTotals {
+  vacation: number;
+  requested: number;
+  sick: number;
+  training: number;
+}
+
+/** Zählt die Arbeitstage der Einträge im Jahr: ohne Feiertage und freie Tage, halbe Tage halb. */
+export function yearTotals(year: number, entries: CalendarEntry[], workdays: number[], holidays: IsoDate[]): YearTotals {
+  const totals: YearTotals = { vacation: 0, requested: 0, sick: 0, training: 0 };
+  for (const entry of entries) {
+    if (entry.type === 'absent') continue;
+    const days = weigh(bookedDates(entry.start, entry.end, workdays, holidays), entry.halfStart, entry.halfEnd)
+      .filter((booking) => yearOf(booking.day) === year)
+      .reduce((sum, booking) => sum + booking.weight, 0);
+    const key = entry.type === 'vacation' && entry.pending ? 'requested' : entry.type;
+    totals[key] += days;
+  }
+  return totals;
+}
+
+/** Jahr für „Mein Kalender“ prüfen. */
+export function checkYear(year: number): number {
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) {
+    throw new DomainError('validation', 'Bitte ein Jahr zwischen 2020 und 2100 angeben.');
+  }
+  return year;
 }

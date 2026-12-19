@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../src/domain/actor.js';
-import { calendarEntry, monthRange, type CalendarAbsence } from '../../src/domain/calendar.js';
+import { calendarEntry, monthRange, yearTotals, type CalendarAbsence, type CalendarEntry } from '../../src/domain/calendar.js';
 import { DomainError } from '../../src/domain/errors.js';
 
 const actor = (id: string, overrides: Partial<Actor> = {}): Actor => ({
@@ -74,5 +74,28 @@ describe('monthRange', () => {
     for (const bad of ['2027-13', '2027-00', '27-03', '2027-3', '', 'abc']) {
       expect(() => monthRange(bad)).toThrow(DomainError);
     }
+  });
+});
+
+describe('yearTotals', () => {
+  const entry = (overrides: Partial<CalendarEntry>): CalendarEntry => ({
+    id: 'e', employeeId: 'p', start: '2027-03-08', end: '2027-03-12', type: 'vacation', pending: false, halfStart: false, halfEnd: false, ...overrides,
+  });
+  const workdays = [1, 2, 3, 4, 5];
+
+  it('zählt Arbeitstage je Art im Jahr, halbe Tage halb, ohne Feiertage', () => {
+    const totals = yearTotals(2027, [
+      entry({ halfEnd: true }),
+      entry({ id: 'o', start: '2027-05-03', end: '2027-05-04', pending: true }),
+      entry({ id: 's', type: 'sick', start: '2027-03-24', end: '2027-03-29' }),
+      entry({ id: 't', type: 'training', start: '2027-06-07', end: '2027-06-07' }),
+    ], workdays, ['2027-03-26']);
+    expect(totals).toEqual({ vacation: 4.5, requested: 2, sick: 3, training: 1 });
+  });
+
+  it('zählt nur den Teil im Jahr; ein halber Tag außerhalb des Jahres zählt nicht', () => {
+    const totals = yearTotals(2027, [entry({ start: '2026-12-30', end: '2027-01-05', halfStart: true, halfEnd: true })], workdays, []);
+    // 1.–5.1.2027: Fr, Mo, Di = 3 Tage, der 5.1. halb.
+    expect(totals.vacation).toBe(2.5);
   });
 });

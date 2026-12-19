@@ -77,3 +77,46 @@ export function entryDetails(entry: CalendarEntry): { label: string; range: stri
   if (entry.halfEnd) notes.push('Letzter Tag halb')
   return { label: ENTRY_LABEL[entry.type], range: formatRange(entry.start, entry.end), notes }
 }
+
+/** Ein Monat als Wochen von Montag bis Sonntag; Tage außerhalb des Monats sind `null`. */
+export function monthWeeks(month: string): (CalendarDay | null)[][] {
+  const days = monthDays(month)
+  const cells: (CalendarDay | null)[] = [...Array<null>(days[0]!.weekday - 1).fill(null), ...days]
+  while (cells.length % 7 !== 0) cells.push(null)
+  const weeks: (CalendarDay | null)[][] = []
+  for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7))
+  return weeks
+}
+
+/** Ausgewählter Zeitraum in „Mein Kalender“; `open`, solange der zweite Tag noch fehlt. */
+export interface DaySelection {
+  start: string
+  end: string
+  open: boolean
+}
+
+/** Erster Klick setzt den Anfang, zweiter das Ende (Reihenfolge egal), der nächste beginnt neu. */
+export function pickDay(selection: DaySelection | null, day: string): DaySelection {
+  if (!selection || !selection.open) return { start: day, end: day, open: true }
+  return day < selection.start
+    ? { start: day, end: selection.start, open: false }
+    : { start: selection.start, end: day, open: false }
+}
+
+const isoWeekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() || 7
+
+/** Arbeitstage der Auswahl, ohne Feiertage: so viele Tage würde der Antrag kosten (ohne halbe Tage). */
+export function selectionWorkdays(selection: DaySelection, workdays: number[], holidays: Set<string>): number {
+  let count = 0
+  const cursor = new Date(`${selection.start}T00:00:00Z`)
+  for (let day = selection.start; day <= selection.end; day = cursor.toISOString().slice(0, 10)) {
+    if (workdays.includes(isoWeekday(day)) && !holidays.has(day)) count++
+    cursor.setUTCDate(cursor.getUTCDate() + 1)
+  }
+  return count
+}
+
+/** Ein eingetragener Eintrag, der in die Auswahl fällt; dann lässt sich dort kein Urlaub beantragen. */
+export function selectionClash(selection: DaySelection, entries: CalendarEntry[]): CalendarEntry | null {
+  return entries.find((entry) => entry.start <= selection.end && entry.end >= selection.start) ?? null
+}

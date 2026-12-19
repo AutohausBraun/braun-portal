@@ -4,7 +4,7 @@ import type { Role } from './auth-rules'
 // die Absicherung der Seiten lesen alle von hier.
 
 export type IconName =
-  | 'home' | 'calendar' | 'inbox' | 'sick' | 'training' | 'people' | 'teams' | 'user' | 'settings' | 'log' | 'sun'
+  | 'home' | 'calendar' | 'mine' | 'inbox' | 'sick' | 'training' | 'people' | 'teams' | 'user' | 'settings' | 'log' | 'sun'
 
 export interface NavItem {
   to: string
@@ -29,6 +29,7 @@ const ADMIN: NavGroup[] = [
       { to: '/kalender', label: 'Kalender', icon: 'calendar', mobile: true },
       { to: '/antraege', label: 'Anträge', icon: 'inbox', mobile: true },
       { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun' },
+      { to: '/mein-kalender', label: 'Mein Kalender', icon: 'mine' },
       { to: '/krankmeldungen', label: 'Krankmeldungen', icon: 'sick' },
       { to: '/schulungen', label: 'Schulungen', icon: 'training' },
     ],
@@ -56,6 +57,7 @@ const MITARBEITER: NavGroup[] = [
       home,
       { to: '/kalender', label: 'Teamkalender', icon: 'calendar', mobile: true },
       { to: '/urlaub', label: 'Mein Urlaub', icon: 'sun', mobile: true },
+      { to: '/mein-kalender', label: 'Mein Kalender', icon: 'mine' },
     ],
   },
 ]

@@ -6,11 +6,11 @@ const labels = (role: 'admin' | 'mitarbeiter', lead = false) =>
 
 describe('navFor', () => {
   it('zeigt Mitarbeitenden nur den eigenen Bereich', () => {
-    expect(labels('mitarbeiter')).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub'])
+    expect(labels('mitarbeiter')).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Mein Kalender'])
   })
 
   it('zeigt der Teamleitung zusätzlich Anträge und Krankmeldungen', () => {
-    expect(labels('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge', 'Krankmeldungen'])
+    expect(labels('mitarbeiter', true)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Mein Kalender', 'Anträge', 'Krankmeldungen'])
     expect(adminOnlyPath('/krankmeldungen')).toBe(false)
     expect(mobileNavFor('mitarbeiter', true).map((item) => item.label)).toEqual(['Übersicht', 'Teamkalender', 'Mein Urlaub', 'Anträge'])
   })
@@ -35,6 +35,16 @@ describe('navFor', () => {
   it('hat keine doppelten Adressen', () => {
     const paths = navFor('admin').flatMap((group) => group.items.map((item) => item.to))
     expect(new Set(paths).size).toBe(paths.length)
+  })
+})
+
+describe('Mein Kalender', () => {
+  it('haben alle im Menü, neben Mein Urlaub', () => {
+    for (const [role, lead] of [['admin', false], ['mitarbeiter', false], ['mitarbeiter', true]] as const) {
+      const all = labels(role, lead)
+      expect(all.indexOf('Mein Kalender')).toBe(all.indexOf('Mein Urlaub') + 1)
+    }
+    expect(adminOnlyPath('/mein-kalender')).toBe(false)
   })
 })
 

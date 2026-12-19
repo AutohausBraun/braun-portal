@@ -9,13 +9,14 @@ import { validateVacation, type VacationForm } from '@/lib/vacation-rules'
 
 const empty: VacationForm = { start: '', end: '', halfStart: false, halfEnd: false, note: '' }
 
-/** Seitenpanel rechts: Urlaub beantragen. */
-export function VacationPanel({ approver, onClose, onCreated }: {
+/** Seitenpanel rechts: Urlaub beantragen; `period` füllt den Zeitraum vor (aus „Mein Kalender“). */
+export function VacationPanel({ approver, period, onClose, onCreated }: {
   approver: string
+  period?: { start: string; end: string }
   onClose: () => void
   onCreated: (days: number) => void
 }) {
-  const [form, setForm] = useState(empty)
+  const [form, setForm] = useState<VacationForm>(() => (period ? { ...empty, ...period } : empty))
   // Bleibt bis zum Erfolg gleich: Ein doppelt gesendeter Antrag wird nur einmal angelegt.
   const [requestKey] = useState(() => crypto.randomUUID())
   const [submitted, setSubmitted] = useState(false)

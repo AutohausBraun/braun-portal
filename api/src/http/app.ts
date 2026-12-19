@@ -8,6 +8,7 @@ import { cancelVacation, decideVacation, listRequestsToDecide, withdrawVacation 
 import { listAuditLog, listMyNotifications, markNotificationsRead } from '../usecases/notifications.js';
 import { getMyVacation } from '../usecases/get-my-vacation.js';
 import { cancelReportedAbsence, listReportedAbsences, reportAbsence, updateReportedAbsence } from '../usecases/reported-absences.js';
+import { getMyCalendar } from '../usecases/my-calendar.js';
 import { getTeamCalendar } from '../usecases/team-calendar.js';
 import { requestVacation } from '../usecases/request-vacation.js';
 import { resolveActor } from '../usecases/resolve-actor.js';
@@ -52,6 +53,7 @@ const reportInput = z.object({
 const reportPatch = z.object({ start: z.iso.date().optional(), end: z.iso.date().optional(), certificate: z.boolean().optional() });
 const absenceId = z.object({ id: z.uuid() });
 const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+const yearQuery = z.object({ year: z.coerce.number().int() });
 
 const auditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
 
@@ -167,6 +169,10 @@ export function createApp(deps: HttpDeps) {
     .get('/team-calendar', signedIn, zValidator('query', calendarQuery, (result, c) => {
       if (!result.success) return c.json({ error: 'Bitte einen Monat als JJJJ-MM angeben.' }, 400);
     }), async (c) => c.json(await getTeamCalendar(deps, c.get('actor'), c.req.valid('query').month)))
+    // Mein Kalender: eigene Abwesenheiten eines Jahres.
+    .get('/my-calendar', signedIn, zValidator('query', yearQuery, (result, c) => {
+      if (!result.success) return c.json({ error: 'Bitte ein Jahr angeben.' }, 400);
+    }), async (c) => c.json(await getMyCalendar(deps, c.get('actor'), c.req.valid('query').year)))
     // Hinweise im Portal (Glocke) und Änderungsprotokoll (nur Admins).
     .get('/notifications', signedIn, async (c) => c.json(await listMyNotifications(deps, c.get('actor'))))
     .post('/notifications/read', signedIn, zValidator('json', readInput, (result, c) => {

@@ -115,6 +115,18 @@ export interface TeamCalendar {
   entries: CalendarEntry[]
 }
 
+/** Mein Kalender: eigene Abwesenheiten eines Jahres mit Summen in Arbeitstagen. */
+export interface MyCalendar {
+  year: number
+  today: string
+  /** Feiertage sind erst verlässlich, wenn ein Admin das Jahr bestätigt hat. */
+  confirmed: boolean
+  workdays: number[]
+  holidays: Holiday[]
+  entries: CalendarEntry[]
+  totals: { vacation: number; requested: number; sick: number; training: number }
+}
+
 export interface VacationRequest {
   employeeId?: string
   start: string
@@ -269,6 +281,7 @@ export const api = {
   myVacation: () => call<MyVacation>('/vacations'),
   requestVacation: (request: VacationRequest) => call<{ id: string; days: number }>('/vacations', request),
   withdrawVacation: (id: string) => call<null>(`/vacations/${id}/withdraw`, {}),
+  myCalendar: (year: number) => call<MyCalendar>(`/my-calendar?year=${year}`),
   teamCalendar: (month: string) => call<TeamCalendar>(`/team-calendar?month=${month}`),
   reportedAbsences: () => call<ReportedAbsences>('/absences'),
   reportAbsence: (input: { employeeId: string; kind: 'sick' | 'training'; start: string; end: string; certificate: boolean; requestKey: string }) =>

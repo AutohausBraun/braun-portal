@@ -55,3 +55,23 @@ export async function listHolidaysBetween(db: Queryable, start: IsoDate, end: Is
   );
   return rows;
 }
+
+/** Eigene Abwesenheiten einer Person, die den Zeitraum berühren (offen, genehmigt, gemeldet). */
+export async function listOwnAbsences(db: Queryable, employeeId: string, start: IsoDate, end: IsoDate): Promise<CalendarAbsence[]> {
+  const { rows } = await db.query<CalendarAbsence>(
+    `select a.id, a.employee_id as "employeeId", e.team_id as "teamId", a.kind, a.status,
+            to_char(a.start_date, 'YYYY-MM-DD') as "start", to_char(a.end_date, 'YYYY-MM-DD') as "end",
+            a.half_start as "halfStart", a.half_end as "halfEnd"
+       from public.bp_absences a join public.bp_employees e on e.id = a.employee_id
+      where a.employee_id = $1 and a.start_date <= $3 and a.end_date >= $2
+        and a.status in ('Offen', 'Genehmigt', 'Gemeldet')
+      order by a.start_date, a.id`,
+    [employeeId, start, end],
+  );
+  return rows;
+}
+
+export async function workdaysOf(db: Queryable, employeeId: string): Promise<number[]> {
+  const { rows } = await db.query<{ workdays: number[] }>('select workdays from public.bp_employees where id = $1', [employeeId]);
+  return rows[0]?.workdays ?? [1, 2, 3, 4, 5];
+}

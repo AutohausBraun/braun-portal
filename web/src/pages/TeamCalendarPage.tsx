@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { barClass, CalendarLegend } from '@/components/CalendarLegend'
 import { PageHeader, Panel } from '@/components/Page'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -13,15 +14,6 @@ const field =
 // Linie unter der stehenden Kopfzeile; ein Rahmen würde beim Scrollen mit border-collapse verschwinden.
 // Feste Höhe, weil die Teamzeilen genau darunter stehen bleiben (top-[54px]).
 const HEAD_LINE = 'h-[54px] shadow-[inset_0_-1px_0_var(--border)]'
-
-/** Farbe des Balkens; beantragter Urlaub nur umrandet, damit er sich von genehmigtem abhebt. */
-function barClass(entry: CalendarEntry): string {
-  if (entry.pending) return 'border-2 border-dashed border-abs-requested bg-abs-requested/20'
-  if (entry.type === 'vacation') return 'bg-abs-vacation'
-  if (entry.type === 'sick') return 'bg-abs-sick'
-  if (entry.type === 'training') return 'bg-abs-training'
-  return 'bg-text-faint/60'
-}
 
 function entryText(name: string, entry: CalendarEntry): string {
   const details = entryDetails(entry)
@@ -99,15 +91,7 @@ export function TeamCalendarPage() {
         </label>
       </div>
 
-      <ul aria-label="Legende" className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-muted">
-        <Legend className="bg-abs-vacation">Urlaub</Legend>
-        <Legend className="border-2 border-dashed border-abs-requested bg-abs-requested/20">Beantragt</Legend>
-        <Legend className="bg-abs-sick">Krank</Legend>
-        <Legend className="bg-abs-training">Schulung</Legend>
-        <Legend className="bg-text-faint/60">Abwesend</Legend>
-        <Legend className="bg-abs-vacation" half>Halber Tag</Legend>
-        <Legend className="border border-border-strong bg-surface-sunken">Frei, Wochenende, Feiertag</Legend>
-      </ul>
+      <CalendarLegend />
 
       {error ? (
         <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
@@ -209,17 +193,6 @@ export function TeamCalendarPage() {
       )}
 
     </>
-  )
-}
-
-function Legend({ className, half = false, children }: { className: string; half?: boolean; children: string }) {
-  return (
-    <li className="flex items-center gap-1.5">
-      <span aria-hidden className="inline-flex h-3.5 w-4">
-        <span className={`h-full rounded-[3px] ${half ? 'w-1/2' : 'w-full'} ${className}`} />
-      </span>
-      {children}
-    </li>
   )
 }
 
